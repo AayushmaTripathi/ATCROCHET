@@ -378,12 +378,27 @@
       listEl.appendChild(li);
     }
 
+    let previewRenderId = 0;
+
     function renderBouquet(design) {
-      // Try Three.js 3D preview first; fall back to 2D SVG if WebGL unavailable.
-      if (window.Bouquet3D && typeof window.Bouquet3D.render === 'function') {
-        window.Bouquet3D.render(bouquetPreviewEl);
-      } else if (window.BouquetPreview && typeof window.BouquetPreview.render === 'function') {
+      // Show the 2D SVG immediately so the preview is never blank while Three.js loads.
+      // Then upgrade to the 3D preview; if WebGL or the module fails, keep/fall back to 2D.
+      const renderId = ++previewRenderId;
+      if (window.BouquetPreview && typeof window.BouquetPreview.render === 'function') {
         window.BouquetPreview.render(bouquetPreviewEl, design, catalog);
+      }
+      if (window.Bouquet3D && typeof window.Bouquet3D.render === 'function') {
+        Promise.resolve(window.Bouquet3D.render(bouquetPreviewEl, design, catalog))
+          .then((used3d) => {
+            if (!used3d && renderId === previewRenderId && window.BouquetPreview) {
+              window.BouquetPreview.render(bouquetPreviewEl, design, catalog);
+            }
+          })
+          .catch(() => {
+            if (renderId === previewRenderId && window.BouquetPreview) {
+              window.BouquetPreview.render(bouquetPreviewEl, design, catalog);
+            }
+          });
       }
     }
 

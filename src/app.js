@@ -293,7 +293,7 @@ function createApp({
       const html = renderView('customize.html', {
         title: 'Build Your Bouquet | ATCROCHET',
         activePath: '/customize',
-        scripts: ['/js/pricing.js', '/js/bouquet-preview.js', '/js/customizer.js'],
+        scripts: ['/js/pricing.js', '/js/bouquet-preview.js', '/js/bouquet-3d.js', '/js/customizer.js'],
         replacements: {
           bootstrap_json: serializeJsonForHtml(bootstrap),
           earliest_date: earliestDate,

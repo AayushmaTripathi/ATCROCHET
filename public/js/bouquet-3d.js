@@ -1,36 +1,27 @@
-/* ATCROCHET — stylized Three.js 3D virtual bouquet preview.
-   Golden Angle (137.5 degrees) spiral arrangement, same as the 2D preview.
-   Renders simple stylized 3D flowers. Falls back to 2D SVG if WebGL unavailable.
-   Decorative only (aria-hidden); the text receipt stays the accessible source of truth.
-   Flower types, color names, wrapping, and ribbon ids come from data/catalog.json. */
-
+/* ATCROCHET — Three.js 3D bouquet preview (Phase 6 upgrade).
+   Plain JavaScript + local Three.js ES module. No downloaded models or textures:
+   all shapes are stylized primitives with shared geometry per shape.
+   Stem i uses the Golden Angle spiral: angle = i * 137.5 degrees,
+   radius = spacing * sqrt(i); visible stems are capped at 40.
+   Drag to rotate only. If WebGL is unavailable, hide the preview and fall back
+   to the 2D SVG preview so the totals and order form keep working.
+   Decorative only (aria-hidden); the itemized text receipt remains the source of truth. */
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.Bouquet3D = api;
   }
-})(typeof window !== 'undefined' ? window : null, function () {
+})(typeof window !== 'undefined' ? window : null, function (root) {
   'use strict';
 
-  // -----------------------------------------------------------
-  // Dependencies: we expect THREE to be available globally.
-  // The customizer script loads /js/three.js bundled from node_modules.
-  // -----------------------------------------------------------
-  const THREE = root && root.THREE ? root.THREE : {};
-
-  // -----------------------------------------------------------
-  // Scene constants – match the 2D preview layout so designs
-  // reopen consistently regardless of rendering mode.
-  // -----------------------------------------------------------
   const GOLDEN_ANGLE_DEG = 137.5;
-  const MAX_STEMS = 100;
-  const CANVAS_WIDTH = 300;
-  const CANVAS_HEIGHT = 320;
+  const MAX_STEMS = 40;
+  const THREE_MODULE_URL = '/vendor/three/three.module.js';
 
-  // Colours matching the ATCROCHET palette and 2D preview.
+  // Brand palette; no pure black anywhere.
   const BROWN = '#4E2C13';
   const OLIVE = '#3A4228';
   const MINT = '#BFD8B8';
@@ -46,33 +37,20 @@
     black: '#3A2318',
   };
 
-  // -----------------------------------------------------------
-  // Helper: stem positions in Golden Angle phyllotaxis.
-  // -----------------------------------------------------------
-  function stemPositions(count) {
-    const total = Math.max(0, Math.min(MAX_STEMS, Math.floor(Number(count) || 0)));
-    const positions = [];
-    for (let i = 0; i < total; i += 1) {
-      const radius = total === 1 ? 0 : Math.sqrt(i / (total - 1));
-      const angleDeg = i * GOLDEN_ANGLE_DEG;
-      const angleRad = (angleDeg * Math.PI) / 180;
-      positions.push({
-        stemIndex: i,
-        angleDeg,
-        radius,
-        x: 150 + Math.cos(angleRad) * radius * 80,
-        y: 252 + Math.sin(angleRad) * radius * 80,
-      });
-    }
-    return positions;
-  }
+  // Ribbon colours follow the catalog ribbon id (name/cost stay in catalog.json).
+  const RIBBON_SWATCHES = {
+    satin: PINK,
+    organza: CREAM,
+    grosgrain: MINT,
+    twine: '#C49A6C',
+  };
 
-  // -----------------------------------------------------------
-  // Helper: swatch colour lookup (same mapping as 2D preview).
-  // -----------------------------------------------------------
+  let threePromise = null;
+  let activeRenderer = null;
+
   function swatchColor(colorName) {
     const key = String(colorName == null ? '' : colorName).toLowerCase();
-    if (KNOWN_SWATCHES[key]) {
+    if (Object.prototype.hasOwnProperty.call(KNOWN_SWATCHES, key)) {
       return KNOWN_SWATCHES[key];
     }
     let hash = 0;
@@ -82,251 +60,260 @@
     return `hsl(${hash % 360} 55% 72%)`;
   }
 
-  // -----------------------------------------------------------
-  // 3D flower geometry: a simple flat plane with a brown outline,
-  // textured with the chosen pastel fill colour.
-  // -----------------------------------------------------------
-  function createFlowerMesh(color, isRose) {
-    const geometry = new THREE.PlaneGeometry(16, 16);
-    const material = new THREE.MeshBasicMaterial({
-      color: swatchColor(color),
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.95,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-
-    // Add a thick brown outline by scaling up and drawing a second mesh.
-    const outlineGeom = new THREE.PlaneGeometry(18, 18);
-    const outlineMat = new THREE.MeshBasicMaterial({
-      color: BROWN,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.8,
-    });
-    const outline = new THREE.Mesh(outlineGeom, outlineMat);
-    outline.position.z = 0.01; // slightly in front
-    return { mesh, outline };
-  }
-
-  function createRoseMesh(color) {
-    const { mesh, outline } = createFlowerMesh(color, true);
-    // Rose has inner circles – we just rotate the mesh for simplicity.
-    return { mesh, outline };
-  }
-
-  function createTulipMesh(color) {
-    const { mesh, outline } = createFlowerMesh(color, false);
-    return { mesh, outline };
-  }
-
-  function createGenericMesh(color) {
-    const { mesh, outline } = createFlowerMesh(color, false);
-    return { mesh, outline };
-  }
-
-  // -----------------------------------------------------------
-  // Wrapper to create a single flower group (mesh + optional outline).
-  // -----------------------------------------------------------
-  function addFlower(scene, stem, scale) {
-    const flowerId = stem.flowerId;
-    const color = stem.color;
-    let flowerMesh;
-
-    if (flowerId === 'rose') {
-      const { mesh, outline } = createRoseMesh(color);
-      mesh.rotation.z = Math.random() * Math.PI; // slight tilt
-      scene.add(mesh);
-      scene.add(outline);
-      flowerMesh = mesh;
-    } else if (flowerId === 'tulip') {
-      const { mesh, outline } = createTulipMesh(color);
-      mesh.rotation.z = Math.random() * Math.PI;
-      scene.add(mesh);
-      scene.add(outline);
-      flowerMesh = mesh;
-    } else {
-      const { mesh, outline } = createGenericMesh(color);
-      mesh.rotation.z = Math.random() * Math.PI;
-      scene.add(mesh);
-      scene.add(outline);
-      flowerMesh = mesh;
+  function loadThree() {
+    if (!threePromise) {
+      threePromise = import(THREE_MODULE_URL);
     }
-
-    return flowerMesh;
+    return threePromise;
   }
 
-  // -----------------------------------------------------------
-  // Build the complete Three.js scene from a design + catalog.
-  // -----------------------------------------------------------
-  function buildScene(design, catalog) {
-    const items = (design && design.items) || [];
+  function flattenStems(design) {
+    const items = design && Array.isArray(design.items) ? design.items : [];
     const stems = [];
     for (const item of items) {
       if (!item || typeof item !== 'object') continue;
       const qty = Math.max(0, Math.min(MAX_STEMS, Math.floor(Number(item.quantity) || 0)));
-      const flowerId = String(item.flowerId || '');
+      const flowerId = String(item.flowerId || 'generic');
       const color = String(item.color || '');
       for (let i = 0; i < qty && stems.length < MAX_STEMS; i += 1) {
         stems.push({ flowerId, color });
       }
     }
+    return stems;
+  }
 
-    const positions = stemPositions(stems.length);
-    const wrapColor = swatchColor(design && design.wrappingColor);
-    const ribbonId = typeof design && design.ribbonId
-      ? design.ribbonId
-      : (catalog && catalog.ribbons && catalog.ribbons[0] ? catalog.ribbons[0].id : 'satin');
+  function disposeActive() {
+    if (!activeRenderer) return;
+    try {
+      const { renderer, scene, geometries, materials } = activeRenderer;
+      renderer.dispose();
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      if (renderer.domElement && renderer.domElement.parentNode) {
+        renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
+      scene.clear();
+    } catch {
+      // Cleanup is best-effort.
+    }
+    activeRenderer = null;
+  }
 
-    // -----------------------------------------------------------
-    // Three.js scene setup.
-    // -----------------------------------------------------------
+  function fallbackTo2D(container, design, catalog) {
+    disposeActive();
+    if (root && root.BouquetPreview && typeof root.BouquetPreview.render === 'function') {
+      return root.BouquetPreview.render(container, design, catalog);
+    }
+    container.hidden = true;
+    return false;
+  }
+
+  /** Build the 3D scene with shared geometry and materials. */
+  function buildBouquet(THREE, design, catalog, width, height) {
+    const safeDesign = design && typeof design === 'object' ? design : {};
+    const stems = flattenStems(safeDesign);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      45, CANVAS_WIDTH / CANVAS_HEIGHT, 0.1, 1000
-    );
-    camera.position.set(150, 150, 200);
-    camera.lookAt(150, 252, 0);
+    scene.background = new THREE.Color(CREAM);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(CANVAS_WIDTH, CANVAS_HEIGHT);
-    renderer.setPixelRatio(window.devicePixelRatio || 1);
-    // Light
-    const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    camera.position.set(0, 1.4, 9.2);
+    camera.lookAt(0, 0.6, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min((root && root.devicePixelRatio) || 1, 2));
+    renderer.setSize(width, height, false);
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+    renderer.domElement.setAttribute('data-role', 'bouquet-preview-3d');
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = 'auto';
+
+    const ambient = new THREE.AmbientLight(0xffffff, 1.5);
     scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(50, 100, 70);
-    scene.add(dirLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+    keyLight.position.set(4, 7, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xffe8ef, 0.6);
+    fillLight.position.set(-5, 3, 4);
+    scene.add(fillLight);
 
-    // Stems (simple cylinders)
-    const stemGroup = new THREE.Group();
-    scene.add(stemGroup);
-    for (let i = 0; i < positions.length; i += 1) {
-      const stem = new THREE.Mesh(
-        new THREE.CylinderGeometry(1, 1, 80, 8),
-        new THREE.MeshBasicMaterial({ color: OLIVE })
-      );
-      stem.position.set(positions[i].x, positions[i].y, 0);
-      stem.rotation.z = positions[i].angleDeg * Math.PI / 180;
-      stemGroup.add(stem);
+    // One shared geometry per shape, reused by every stem/flower.
+    const geometries = {
+      stem: new THREE.CylinderGeometry(0.028, 0.038, 1, 7),
+      rose: new THREE.SphereGeometry(0.22, 14, 10),
+      roseCore: new THREE.SphereGeometry(0.12, 10, 8),
+      tulip: new THREE.ConeGeometry(0.19, 0.42, 8),
+      generic: new THREE.DodecahedronGeometry(0.2, 0),
+      outline: new THREE.SphereGeometry(0.245, 10, 8),
+      wrap: new THREE.ConeGeometry(1.28, 2.5, 18, 1, true),
+      bowLoop: new THREE.TorusGeometry(0.26, 0.07, 8, 18),
+      bowKnot: new THREE.SphereGeometry(0.12, 10, 8),
+      sparkle: new THREE.OctahedronGeometry(0.055, 0),
+    };
+
+    const materialCache = new Map();
+    const materials = [];
+    function getMaterial(color, opts) {
+      const key = `${color}|${opts ? opts.roughness : 0.8}|${opts && opts.side ? opts.side : 0}`;
+      if (materialCache.has(key)) return materialCache.get(key);
+      const material = new THREE.MeshStandardMaterial({
+        color,
+        roughness: opts && opts.roughness !== undefined ? opts.roughness : 0.8,
+        metalness: 0,
+        side: opts && opts.side ? opts.side : THREE.FrontSide,
+      });
+      materialCache.set(key, material);
+      materials.push(material);
+      return material;
     }
 
-    // Flower heads – place at stem positions, ordered outer→center
-    const flowerGroup = new THREE.Group();
-    scene.add(flowerGroup);
+    // Group rotates as one bouquet when dragged.
+    const bouquet = new THREE.Group();
+    bouquet.position.set(0, -0.45, 0);
+    scene.add(bouquet);
 
-    // Sort stems so outer ones render last (painter's algorithm)
-    const sorted = [...stems].sort((a, b) => {
-      const pa = positions[a.stemIndex || 0];
-      const pb = positions[b.stemIndex || 0];
-      return pa.radius < pb.radius ? 1 : -1;
+    // Golden Angle spiral fan. Stem i: angle = i * 137.5 deg, radius = spacing * sqrt(i).
+    const spacing = stems.length > 1 ? 1.05 / Math.sqrt(stems.length - 1) : 0;
+    const bindPoint = new THREE.Vector3(0, -1.05, 0);
+    const materialsForShapes = [getMaterial(BROWN), getMaterial(OLIVE), getMaterial(MINT), getMaterial(CREAM), getMaterial(PINK)];
+
+    stems.forEach((stem, i) => {
+      const angleRad = (i * GOLDEN_ANGLE_DEG * Math.PI) / 180;
+      const radius = spacing * Math.sqrt(i);
+      const head = new THREE.Vector3(
+        Math.cos(angleRad) * radius,
+        1.55 + Math.sin(angleRad) * radius * 0.42,
+        Math.sin(angleRad) * radius * 0.55,
+      );
+
+      // Stem cylinder runs from the bound neck to the flower head.
+      const direction = new THREE.Vector3().subVectors(head, bindPoint);
+      const length = direction.length();
+      const stemMesh = new THREE.Mesh(geometries.stem, getMaterial(OLIVE));
+      stemMesh.scale.set(1, length, 1);
+      stemMesh.position.copy(bindPoint).addScaledVector(direction, 0.5);
+      stemMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+      bouquet.add(stemMesh);
+
+      // A soft brown outline backing + the pastel flower head.
+      const flowerColor = swatchColor(stem.color);
+      const backing = new THREE.Mesh(geometries.outline, getMaterial(BROWN, { roughness: 0.95 }));
+      backing.position.copy(head);
+      backing.position.z -= 0.03;
+      bouquet.add(backing);
+
+      if (stem.flowerId === 'rose') {
+        const bloom = new THREE.Mesh(geometries.rose, getMaterial(flowerColor));
+        bloom.position.copy(head);
+        bouquet.add(bloom);
+        const core = new THREE.Mesh(geometries.roseCore, getMaterial(CREAM));
+        core.position.copy(head);
+        core.position.z += 0.16;
+        bouquet.add(core);
+      } else if (stem.flowerId === 'tulip') {
+        const cup = new THREE.Mesh(geometries.tulip, getMaterial(flowerColor));
+        cup.position.copy(head);
+        cup.rotation.z = Math.PI;
+        bouquet.add(cup);
+      } else {
+        const bloom = new THREE.Mesh(geometries.generic, getMaterial(flowerColor));
+        bloom.position.copy(head);
+        bouquet.add(bloom);
+      }
     });
 
-    for (let i = sorted.length - 1; i >= 0; i -= 1) {
-      const flower = addFlower(flowerGroup, sorted[i], 1.16);
-      flower.position.set(
-        positions[sorted[i].stemIndex].x,
-        positions[sorted[i].stemIndex].y,
-        0
-      );
-    }
-
-    // Wrapping cone – a simple orange-ish mesh
-    const wrapGrp = new THREE.Group();
-    scene.add(wrapGrp);
-    const wrapGeo = new THREE.ConeGeometry(60, 100, 16);
-    const wrapMat = new THREE.MeshBasicMaterial({ color: wrapColor, side: THREE.DoubleSide });
-    const wrapMesh = new THREE.Mesh(wrapGeo, wrapMat);
-    wrapMesh.rotation.x = Math.PI / 2;
-    wrapMesh.position.set(150, 280, 0);
-    wrapGrp.add(wrapMesh);
-
-    // Ribbon / bow – simplified
-    const ribbonGrp = new THREE.Group();
-    scene.add(ribbonGrp);
-    const bowColor = ribbonId && ribbonId.includes('organza') ? CREAM : PINK;
-    const bowGeo = new THREE.PlaneGeometry(30, 20);
-    const bowMat = new THREE.MeshBasicMaterial({ color: bowColor, side: THREE.DoubleSide });
-    const bowMesh = new THREE.Mesh(bowGeo, bowMat);
-    bowMesh.position.set(150, 270, 0.01);
-    ribbonGrp.add(bowMesh);
-
-    // Sparkle particles (tiny points)
-    const spriteMap = new THREE.TextureLoader().load(
-      'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iODIiIHZpZXdCb3giPSIwLjY1LjE5ODYsIDAuNjUlMkYwLjY1IiB2ZXJzaW9uPSIxLjBcbiI+PGNpcmNsZSBjeWMSPHgxPk5hbWUgiphJcmVhdCAtaW50ZXJuYWw8L2MwPjxyZWN0IHN0eWxlPSJkYXRhLXJvdW5kIj5QYXJrIEJlYXJlaiA8L3N0eWxlPjwvc3ZnPg=='
+    // Wrapping cone around the lower stems.
+    const wrapColor = swatchColor(safeDesign.wrappingColor);
+    const wrapMesh = new THREE.Mesh(
+      geometries.wrap,
+      getMaterial(wrapColor, { side: THREE.DoubleSide, roughness: 0.9 }),
     );
-    const particles = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(
-        new Float32Array([
-          150, 86, 0, 174, 132, 0, 126, 132, 0, 174, 86, 0
-        ]).concat(new Float32Array(6 * 3).fill(0))
-      ),
-      new THREE.PointsMaterial({ color: PICK, size: 2 })
-    );
-    scene.add(sprite);
+    wrapMesh.position.set(0, -0.25, 0);
+    wrapMesh.rotation.z = Math.PI;
+    bouquet.add(wrapMesh);
 
-    // -----------------------------------------------------------
-    // Return renderer and a render function.
-    // -----------------------------------------------------------
-    return {
-      scene,
-      renderer,
-      camera,
-      render: function (domElement) {
-        renderer.render(scene, camera);
-        if (domElement) {
-          domElement.appendChild(renderer.domElement);
-        }
-      },
-      dispose: function () {
-        renderer.dispose();
-        scene.clear();
-      },
-    };
+    // Ribbon bow at the neck of the wrapping.
+    const ribbonId = typeof safeDesign.ribbonId === 'string' ? safeDesign.ribbonId : '';
+    const ribbonKey = Object.prototype.hasOwnProperty.call(RIBBON_SWATCHES, ribbonId)
+      ? ribbonId
+      : (catalog && Array.isArray(catalog.ribbons) && catalog.ribbons[0] ? catalog.ribbons[0].id : 'satin');
+    const ribbonColor = RIBBON_SWATCHES[ribbonKey] || swatchColor(ribbonKey);
+    const ribbonMaterial = getMaterial(ribbonColor);
+
+    const leftLoop = new THREE.Mesh(geometries.bowLoop, ribbonMaterial);
+    leftLoop.position.set(-0.28, -0.95, 0.85);
+    leftLoop.rotation.set(0.25, 0.3, 0.4);
+    bouquet.add(leftLoop);
+    const rightLoop = new THREE.Mesh(geometries.bowLoop, ribbonMaterial);
+    rightLoop.position.set(0.28, -0.95, 0.85);
+    rightLoop.rotation.set(0.25, -0.3, -0.4);
+    bouquet.add(rightLoop);
+    const knot = new THREE.Mesh(geometries.bowKnot, ribbonMaterial);
+    knot.position.set(0, -0.95, 0.92);
+    bouquet.add(knot);
+
+    // Tiny decorative sparkles (static, non-flashing).
+    const sparkleMaterial = getMaterial(PINK);
+    [[-1.6, 1.7], [1.7, 1.2], [1.4, -1.4]].forEach(([x, y]) => {
+      const sparkle = new THREE.Mesh(geometries.sparkle, sparkleMaterial);
+      sparkle.position.set(x, y, 0.5);
+      bouquet.add(sparkle);
+    });
+
+    materials.push(...materialsForShapes);
+
+    // Drag to rotate only: horizontal drag spins around Y, vertical tilts gently.
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let rotationY = 0;
+    let rotationX = 0;
+    const canvas = renderer.domElement;
+
+    canvas.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      rotationY += (event.clientX - lastX) * 0.008;
+      rotationX = Math.max(-0.35, Math.min(0.35, rotationX + (event.clientY - lastY) * 0.004));
+      bouquet.rotation.set(rotationX, rotationY, 0);
+      lastX = event.clientX;
+      lastY = event.clientY;
+      renderer.render(scene, camera);
+    });
+    const stopDrag = () => { dragging = false; };
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
+    canvas.addEventListener('lostpointercapture', stopDrag);
+
+    renderer.render(scene, camera);
+    return { renderer, scene, camera, geometries, materials };
   }
 
-  // -----------------------------------------------------------
-  // Render function used by the customizer:
-  // replaces the container's children with the Three.js canvas.
-  // -----------------------------------------------------------
-  function render(container, design, catalog) {
-    // If container already has a canvas from a previous render, remove it.
-    const existing = container.querySelector('.bouquet-preview-3d');
-    if (existing) {
-      existing.remove();
-    }
-
-    // If Three.js not available, fall back to 2D SVG via window.BouquetPreview
-    if (typeof THREE === 'undefined' || !THREE.Scene) {
-      // Signal fallback so customizer can try 2D
-      if (root && root.BouquetPreview && typeof root.BouquetPreview.render === 'function') {
-        root.BouquetPreview.render(container, design, catalog);
-      }
-      return false;
-    }
-
+  /** Replace the container's contents with the 3D canvas, or fall back to 2D SVG. */
+  async function render(container, design, catalog) {
+    if (!container || typeof container.replaceChildren !== 'function') return false;
     try {
-      const threeApi = buildScene(design, catalog);
-      if (container && typeof container.appendChild === 'function') {
-        threeApi.render(container);
-      }
+      const THREE = await loadThree();
+      disposeActive();
+      const width = Math.max(240, Math.min(360, container.clientWidth || 300));
+      const height = Math.round(width * 1.06);
+      activeRenderer = buildBouquet(THREE, design, catalog, width, height);
+      container.hidden = false;
+      container.replaceChildren(activeRenderer.renderer.domElement);
       return true;
-    } catch (e) {
-      // Never let a 3D failure interrupt totals or ordering.
-      // Fall back to 2D SVG.
-      if (root && root.BouquetPreview && typeof root.BouquetPreview.render === 'function') {
-        root.BouquetPreview.render(container, design, catalog);
-      }
-      return false;
+    } catch {
+      // WebGL or module load failed: hide preview, fall back to 2D SVG.
+      return fallbackTo2D(container, design, catalog);
     }
   }
 
-  // -----------------------------------------------------------
-  // Expose the same API surface the customizer expects:
-  // GOLDEN_ANGLE_DEG, KNOWN_SWATCHES, swatchColor, render.
-  // -----------------------------------------------------------
   return {
     GOLDEN_ANGLE_DEG,
+    MAX_STEMS,
     KNOWN_SWATCHES,
     swatchColor,
     render,
