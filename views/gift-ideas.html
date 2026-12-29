@@ -1,0 +1,111 @@
+<section class="paper-card page-hero customizer-hero" aria-labelledby="gift-ideas-title">
+  <p class="script-kicker">dream it up</p>
+  <div class="title-with-sparkles">
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+    <h1 id="gift-ideas-title" tabindex="-1">Gift Idea Helper</h1>
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+  </div>
+  <p class="hero-text">Describe the kind of handmade gift you have in mind and get a little 3D teaser. You can then ask us to make it just for you.</p>
+  <div class="doodle-row" aria-hidden="true">
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-bow"></use></svg>
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-heart"></use></svg>
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-sparkle"></use></svg>
+  </div>
+</section>
+
+<div class="notice-card paper-card" role="note">
+  <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+  <p><strong>Your text is logged:</strong> every idea is saved to our shop log with the time and whether it passed or was blocked. Please do not put private contact details in the idea box—use the contact form after a passing result instead.</p>
+</div>
+
+<section class="paper-card menu-card" aria-labelledby="gift-form-heading">
+  <div class="menu-card-header">
+    <span class="menu-number" aria-hidden="true">01</span>
+    <div>
+      <p class="script-kicker script-kicker-small">tell us your idea</p>
+      <h2 id="gift-form-heading">What would you like?</h2>
+    </div>
+    <svg class="doodle doodle-sm header-doodle" aria-hidden="true" focusable="false"><use href="#doodle-bow"></use></svg>
+  </div>
+
+  <div id="gift-error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+    <h3>Please check your idea</h3>
+    <ul id="gift-error-list"></ul>
+  </div>
+
+  <form id="gift-idea-form" novalidate>
+    <div class="form-grid">
+      <div class="form-field form-field-full">
+        <div class="label-row">
+          <label for="gift-idea-input">Describe your gift idea <span class="required-mark" aria-hidden="true">*</span></label>
+          <span id="gift-idea-count" class="char-count" aria-hidden="true">0 / 1000</span>
+        </div>
+        <textarea id="gift-idea-input" name="idea" rows="5" maxlength="1000" required aria-describedby="gift-idea-error gift-idea-log-note"></textarea>
+        <p id="gift-idea-error" class="field-error" hidden></p>
+        <p id="gift-idea-log-note" class="mini-hint">Your text is logged with the time and pass/block result. Requests are limited per visitor to stop spam.</p>
+      </div>
+    </div>
+
+    <div class="submit-area">
+      <button id="gift-check-btn" class="btn btn-primary btn-lg" type="submit">Check my idea</button>
+      <p class="mini-hint">The 3D shape below is a placeholder while our real 3D generator is built.</p>
+    </div>
+  </form>
+</section>
+
+<section id="gift-result-section" class="menu-section" aria-labelledby="gift-result-heading" hidden>
+  <div class="section-heading-center">
+    <p class="script-kicker">what we think</p>
+    <h2 id="gift-result-heading">Your result</h2>
+  </div>
+
+  <div id="gift-blocked" class="notice-card paper-card" role="alert" hidden>
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+    <p id="gift-blocked-text">Your idea contains inappropriate content, please modify and try again.</p>
+  </div>
+
+  <div id="gift-passed" class="paper-card gift-passed" hidden>
+    <p class="script-kicker script-kicker-small">a little 3D teaser</p>
+    <h3 id="gift-passed-heading">Your idea passed!</h3>
+    <div id="gift-3d-preview" class="gift-3d-preview" aria-hidden="true"></div>
+    <p class="mini-hint gift-preview-caption">Placeholder 3D shape—the real 3D generator comes later.</p>
+
+    <div class="button-row">
+      <button id="ask-to-make-btn" class="btn btn-primary" type="button">Ask us to make this</button>
+    </div>
+
+    <form id="gift-request-form" class="gift-request-form" novalidate hidden>
+      <p class="script-kicker script-kicker-small">send us your contact details</p>
+      <div id="gift-request-error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+        <h3>Please check your details</h3>
+        <ul id="gift-request-error-list"></ul>
+      </div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="gift-request-name">Your name <span class="required-mark" aria-hidden="true">*</span></label>
+          <input id="gift-request-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="gift-request-name-error">
+          <p id="gift-request-name-error" class="field-error" hidden></p>
+        </div>
+        <div class="form-field">
+          <label for="gift-request-contact">Phone or social handle <span class="required-mark" aria-hidden="true">*</span></label>
+          <input id="gift-request-contact" name="contact" type="text" maxlength="120" required aria-describedby="gift-request-contact-error">
+          <p id="gift-request-contact-error" class="field-error" hidden></p>
+        </div>
+      </div>
+      <div class="submit-area">
+        <button id="gift-request-submit" class="btn btn-primary" type="submit">Send custom request</button>
+        <p class="mini-hint">We save your idea and contact details for our shop to follow up. No payment is taken online.</p>
+      </div>
+      <p id="gift-request-status" class="notice-card" role="status" hidden>Saved! Our shop will review your idea and get in touch.</p>
+    </form>
+  </div>
+
+  <div id="gift-report-area" class="paper-card gift-report-area" hidden>
+    <div>
+      <p class="script-kicker script-kicker-small">something not right?</p>
+      <p class="mini-hint">Report this result to our shop for review.</p>
+    </div>
+    <button id="report-idea-btn" class="btn btn-secondary btn-small" type="button">Report</button>
+    <p id="gift-report-status" class="mini-hint" role="status" hidden>Thanks—your report has been saved for our shop.</p>
+  </div>
+</section>
