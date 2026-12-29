@@ -1,0 +1,79 @@
+<section class="paper-card page-hero customizer-hero" aria-labelledby="feedback-title">
+  <p class="script-kicker">little love notes</p>
+  <div class="title-with-sparkles">
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+    <h1 id="feedback-title" tabindex="-1">Your Feedback</h1>
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+  </div>
+  <p class="hero-text">Tell us about your bouquet or your experience. Notes are reviewed by our shop before being shared here.</p>
+  <div class="doodle-row" aria-hidden="true">
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-heart"></use></svg>
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-coffee"></use></svg>
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-star-mint"></use></svg>
+  </div>
+</section>
+
+<section class="paper-card menu-card" aria-labelledby="feedback-form-heading">
+  <div class="menu-card-header">
+    <span class="menu-number" aria-hidden="true">01</span>
+    <div>
+      <p class="script-kicker script-kicker-small">say hello</p>
+      <h2 id="feedback-form-heading">Leave a note</h2>
+    </div>
+    <svg class="doodle doodle-sm header-doodle" aria-hidden="true" focusable="false"><use href="#doodle-heart"></use></svg>
+  </div>
+
+  <div id="feedback-error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+    <h3>Please check your note</h3>
+    <ul id="feedback-error-list"></ul>
+  </div>
+
+  <p id="feedback-success" class="notice-card" role="status" hidden>Thank you! Your feedback has been saved for review.</p>
+
+  <form id="feedback-form" novalidate>
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="feedback-name">Your name <span class="required-mark" aria-hidden="true">*</span></label>
+        <input id="feedback-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="feedback-name-error">
+        <p id="feedback-name-error" class="field-error" hidden></p>
+      </div>
+
+      <fieldset class="form-field rating-field" aria-describedby="feedback-rating-error">
+        <legend>Your rating <span class="required-mark" aria-hidden="true">*</span></legend>
+        <div id="rating-options" class="rating-options"></div>
+        <p id="feedback-rating-error" class="field-error" hidden></p>
+      </fieldset>
+
+      <div class="form-field form-field-full">
+        <div class="label-row">
+          <label for="feedback-message">Your message <span class="required-mark" aria-hidden="true">*</span></label>
+          <span id="feedback-message-count" class="char-count" aria-hidden="true">0 / 1000</span>
+        </div>
+        <textarea id="feedback-message" name="message" rows="5" maxlength="1000" required aria-describedby="feedback-message-error"></textarea>
+        <p id="feedback-message-error" class="field-error" hidden></p>
+      </div>
+    </div>
+
+    <div class="submit-area">
+      <button id="feedback-submit" class="btn btn-primary btn-lg" type="submit">Send feedback</button>
+      <p class="mini-hint">Your note is saved as pending and only appears here once our shop approves it.</p>
+    </div>
+  </form>
+</section>
+
+<div class="scallop-divider" aria-hidden="true">
+  <svg viewBox="0 0 1200 30" preserveAspectRatio="none" focusable="false">
+    <path d="M0 4 Q37.5 26 75 4 T150 4 T225 4 T300 4 T375 4 T450 4 T525 4 T600 4 T675 4 T750 4 T825 4 T900 4 T975 4 T1050 4 T1125 4 T1200 4 L1200 0 L0 0 Z" fill="#FFFAEB"/>
+    <path d="M0 4 Q37.5 26 75 4 T150 4 T225 4 T300 4 T375 4 T450 4 T525 4 T600 4 T675 4 T750 4 T825 4 T900 4 T975 4 T1050 4 T1125 4 T1200 4" fill="none" stroke="#4E2C13" stroke-width="2"/>
+  </svg>
+</div>
+
+<section class="menu-section" aria-labelledby="approved-feedback-heading">
+  <div class="section-heading-center">
+    <p class="script-kicker">from our customers</p>
+    <h2 id="approved-feedback-heading">Kind words</h2>
+    <p class="section-lead">Only approved feedback is shown publicly.</p>
+  </div>
+
+  {{approved_feedback}}
+</section>
