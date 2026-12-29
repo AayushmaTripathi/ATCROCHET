@@ -1,0 +1,220 @@
+<section class="paper-card page-hero customizer-hero" aria-labelledby="customizer-title">
+  <p class="script-kicker">made just for you</p>
+  <div class="title-with-sparkles">
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+    <h1 id="customizer-title" tabindex="-1">Build Your Bouquet</h1>
+    <svg class="doodle doodle-sm" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+  </div>
+  <p class="hero-text">Pick your stems, choose wrapping and ribbon, then tell us when you need it. Your total updates live below.</p>
+  <div class="doodle-row" aria-hidden="true">
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-rose"></use></svg>
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-bow"></use></svg>
+    <svg class="doodle doodle-sm" focusable="false"><use href="#doodle-tulip"></use></svg>
+  </div>
+</section>
+
+{{link_notice}}
+
+<noscript>
+  <div class="paper-card notice-card">
+    <p><strong>JavaScript is needed for the live bouquet customizer.</strong> Please enable JavaScript in your browser and refresh this page to choose flowers and see live totals.</p>
+  </div>
+</noscript>
+
+<div class="customizer-layout">
+  <div class="customizer-steps">
+    <section class="paper-card menu-card" aria-labelledby="flowers-heading">
+      <div class="menu-card-header">
+        <span class="menu-number" aria-hidden="true">01</span>
+        <div>
+          <p class="script-kicker script-kicker-small">step one</p>
+          <h2 id="flowers-heading">Choose your flowers</h2>
+        </div>
+        <svg class="doodle doodle-sm header-doodle" aria-hidden="true" focusable="false"><use href="#doodle-flower"></use></svg>
+      </div>
+      <p class="section-hint">Pick how many of each flower color you would like. Only colors available for each flower are listed.</p>
+      <div id="flower-options" class="flower-list"></div>
+      <p id="design-error" class="field-error" role="alert" hidden></p>
+    </section>
+
+    <section class="paper-card menu-card" aria-labelledby="wrapping-heading">
+      <div class="menu-card-header">
+        <span class="menu-number menu-number-mint" aria-hidden="true">02</span>
+        <div>
+          <p class="script-kicker script-kicker-small">step two</p>
+          <h2 id="wrapping-heading">Wrap &amp; ribbon</h2>
+        </div>
+        <svg class="doodle doodle-sm header-doodle" aria-hidden="true" focusable="false"><use href="#doodle-bow"></use></svg>
+      </div>
+
+      <fieldset class="option-fieldset" aria-describedby="wrapping-note wrapping-error">
+        <legend>Wrapping color</legend>
+        <p id="wrapping-note" class="section-hint">Wrapping is included once per bouquet (not per stem). Wrapping cost: <strong id="wrapping-unit-cost"></strong>.</p>
+        <div id="wrapping-options" class="swatch-grid"></div>
+        <p id="wrapping-error" class="field-error" role="alert" hidden></p>
+      </fieldset>
+
+      <fieldset class="option-fieldset" aria-describedby="ribbon-note ribbon-error">
+        <legend>Ribbon type</legend>
+        <p id="ribbon-note" class="section-hint">Choose one ribbon style to finish your bouquet.</p>
+        <div id="ribbon-options" class="ribbon-grid"></div>
+        <p id="ribbon-error" class="field-error" role="alert" hidden></p>
+      </fieldset>
+    </section>
+  </div>
+
+  <aside class="paper-card receipt-card" aria-labelledby="summary-heading">
+    <div class="bouquet-preview-wrap">
+      <div id="bouquet-preview" class="bouquet-preview" aria-hidden="true"></div>
+      <p class="mini-hint preview-hint">A little preview of your bouquet—updates as you choose.</p>
+    </div>
+
+    <div class="receipt-top">
+      <p class="script-kicker script-kicker-small">your bouquet</p>
+      <h2 id="summary-heading">Live summary</h2>
+      <span class="receipt-badge">Live total</span>
+    </div>
+
+    <p id="summary-empty" class="summary-empty">No flowers selected yet. Add at least one stem to place an order—wrapping and ribbon are shown below.</p>
+    <ul id="summary-lines" class="summary-lines" aria-label="Selected flowers"></ul>
+
+    <dl class="totals-list">
+      <div class="total-row">
+        <dt id="summary-wrapping-label">Wrapping</dt>
+        <dd id="summary-wrapping-cost"></dd>
+      </div>
+      <div class="total-row">
+        <dt id="summary-ribbon-label">Ribbon</dt>
+        <dd id="summary-ribbon-cost"></dd>
+      </div>
+      <div class="total-row grand-total-row">
+        <dt>Total</dt>
+        <dd><output id="live-total" for="flower-options" aria-live="polite"></output></dd>
+      </div>
+    </dl>
+
+    <p class="stem-count"><strong id="summary-stems">0</strong> stems selected</p>
+    <p id="limit-hint" class="mini-hint"></p>
+    <p id="limit-feedback" class="mini-feedback" role="status" aria-live="polite"></p>
+    <a class="btn btn-secondary summary-jump" href="#order-form-section">Go to order form <span aria-hidden="true">&#8595;</span></a>
+  </aside>
+</div>
+
+<div class="scallop-divider" aria-hidden="true">
+  <svg viewBox="0 0 1200 30" preserveAspectRatio="none" focusable="false">
+    <path d="M0 4 Q37.5 26 75 4 T150 4 T225 4 T300 4 T375 4 T450 4 T525 4 T600 4 T675 4 T750 4 T825 4 T900 4 T975 4 T1050 4 T1125 4 T1200 4 L1200 0 L0 0 Z" fill="#FFFAEB"/>
+    <path d="M0 4 Q37.5 26 75 4 T150 4 T225 4 T300 4 T375 4 T450 4 T525 4 T600 4 T675 4 T750 4 T825 4 T900 4 T975 4 T1050 4 T1125 4 T1200 4" fill="none" stroke="#4E2C13" stroke-width="2"/>
+  </svg>
+</div>
+
+<section id="order-form-section" class="paper-card order-card" aria-labelledby="order-form-heading">
+  <div class="menu-card-header">
+    <span class="menu-number" aria-hidden="true">03</span>
+    <div>
+      <p class="script-kicker script-kicker-small">last step</p>
+      <h2 id="order-form-heading">Your order details</h2>
+    </div>
+    <svg class="doodle doodle-sm header-doodle" aria-hidden="true" focusable="false"><use href="#doodle-coffee"></use></svg>
+  </div>
+  <p class="section-hint">Fields marked <span class="required-mark" aria-hidden="true">*</span> are required. We will contact you using the phone number or social handle you give us.</p>
+
+  <div id="form-error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+    <h3>Please check your order</h3>
+    <ul id="form-error-list"></ul>
+  </div>
+
+  <form id="order-form" novalidate>
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="customer-name">Your name <span class="required-mark" aria-hidden="true">*</span></label>
+        <input id="customer-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="name-error">
+        <p id="name-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="form-field">
+        <label for="customer-contact">Phone number or social handle <span class="required-mark" aria-hidden="true">*</span></label>
+        <input id="customer-contact" name="contact" type="text" autocomplete="tel" maxlength="100" required placeholder="Phone number or @username" aria-describedby="contact-hint contact-error">
+        <p id="contact-hint" class="mini-hint">Example format: a phone number, or a handle like @username.</p>
+        <p id="contact-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="form-field">
+        <label for="date-needed">Date needed <span class="required-mark" aria-hidden="true">*</span></label>
+        <input id="date-needed" name="dateNeeded" type="date" min="{{earliest_date}}" required aria-describedby="date-hint date-needed-error">
+        <p id="date-hint" class="mini-hint">Earliest delivery date: <strong>{{earliest_date_formatted}}</strong></p>
+        <p id="date-needed-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="form-field">
+        <div class="label-row">
+          <label for="gift-card-message">Gift card message <span class="optional-tag">(optional)</span></label>
+          <span id="gift-card-count" class="char-count" aria-hidden="true">0 / 200</span>
+        </div>
+        <textarea id="gift-card-message" name="giftCardMessage" rows="3" maxlength="200" placeholder="A short note to tuck into the bouquet…" aria-describedby="gift-card-message-error"></textarea>
+        <p id="gift-card-message-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="form-field form-field-full">
+        <div class="label-row">
+          <label for="note">Note for your order <span class="optional-tag">(optional)</span></label>
+          <span id="note-count" class="char-count" aria-hidden="true">0 / 500</span>
+        </div>
+        <textarea id="note" name="note" rows="4" maxlength="500" placeholder="Anything else we should know?" aria-describedby="note-error"></textarea>
+        <p id="note-error" class="field-error" hidden></p>
+      </div>
+    </div>
+
+    <div class="submit-area">
+      <button id="submit-order" class="btn btn-primary btn-lg" type="submit">Place order</button>
+      <p class="mini-hint">Your order is saved with our shop. No online payment is taken now.</p>
+    </div>
+  </form>
+</section>
+
+<section id="order-confirmation" class="paper-card confirmation-card" aria-labelledby="confirmation-title" hidden>
+  <span class="saved-badge">Saved with our shop</span>
+  <p class="script-kicker">thank you!</p>
+  <h2 id="confirmation-title" tabindex="-1">Your order request is saved.</h2>
+  <p class="hero-text">Keep your order code handy. We will use your phone number or social handle to reach you about your bouquet.</p>
+
+  <div class="order-code-ticket">
+    <span class="ticket-label">Order code</span>
+    <strong id="confirmed-order-code" class="order-code"></strong>
+    <button id="copy-code-btn" class="btn btn-small btn-secondary" type="button">Copy code</button>
+  </div>
+
+  <dl class="confirmation-meta">
+    <div><dt>Date needed</dt><dd id="confirmed-date"></dd></div>
+    <div><dt>Total</dt><dd id="confirmed-total"></dd></div>
+    <div><dt>Stems</dt><dd id="confirmed-stems"></dd></div>
+  </dl>
+
+  <div class="confirmation-lines-wrap">
+    <h3>Bouquet summary</h3>
+    <ul id="confirmed-lines" class="summary-lines"></ul>
+    <p class="confirmation-extras" id="confirmed-wrapping-ribbon"></p>
+  </div>
+
+  <div id="confirmed-gift-wrap" class="gift-preview-box" hidden>
+    <h3>Gift card message saved</h3>
+    <p id="confirmed-gift-text" class="gift-preview-text"></p>
+  </div>
+
+  <div class="reopen-box">
+    <h3>Link to this bouquet design</h3>
+    <p class="mini-hint">This link reopens the same flower, color, wrapping, and ribbon choices. It never includes your name, contact details, note, or gift card text. If catalog prices change later, reopened designs use current prices.</p>
+    <div class="copy-row">
+      <label class="visually-hidden" for="reopen-url-input">Reopen link for this bouquet design</label>
+      <input id="reopen-url-input" type="text" readonly>
+      <button id="copy-link-btn" class="btn btn-secondary" type="button">Copy link</button>
+    </div>
+    <p class="reopen-actions">
+      <a id="reopen-link-anchor" href="/customize">Open this design again</a>
+    </p>
+    <p id="copy-feedback" class="mini-feedback" role="status" aria-live="polite"></p>
+  </div>
+
+  <button id="start-new-btn" class="btn btn-primary" type="button">Start a new bouquet</button>
+</section>
+
+<script type="application/json" id="customizer-bootstrap">{{bootstrap_json}}</script>
