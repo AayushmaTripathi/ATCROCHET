@@ -1878,3 +1878,333 @@ svg {
     transform: none;
   }
 }
+/* ============================================================
+   Phase 5: reviews, portfolio, TikTok videos, admin dashboard
+   ============================================================ */
+.review-list,
+.feedback-list {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+.review-card,
+.feedback-card {
+  padding: 1rem 1.15rem;
+}
+
+.review-quote {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--brown);
+}
+
+.review-card .doodle {
+  width: 18px;
+  height: 18px;
+}
+
+.portfolio-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  margin-top: 1.25rem;
+}
+
+.portfolio-item {
+  margin: 0;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  transform: rotate(-1deg);
+}
+
+.portfolio-item:nth-child(even) {
+  transform: rotate(1deg);
+}
+
+.portfolio-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: cover;
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  background-color: var(--cream);
+}
+
+.portfolio-item figcaption {
+  font-family: "Pacifico", cursive;
+  font-size: 0.95rem;
+  color: var(--brown);
+  text-align: center;
+  padding: 0.2rem 0.4rem;
+}
+
+.portfolio-placeholder {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.tiktok-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  margin-top: 1.25rem;
+}
+
+.tiktok-card {
+  padding: 0.65rem;
+  background-color: var(--pink-soft);
+}
+
+.tiktok-card iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  max-height: 560px;
+  border: 2px solid var(--brown);
+  border-radius: 10px;
+  background-color: var(--cream);
+}
+
+.admin-login-card,
+.admin-hero {
+  max-width: 560px;
+  margin: 1.5rem auto;
+  text-align: center;
+}
+
+.admin-hero {
+  max-width: none;
+  text-align: left;
+}
+
+.admin-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-status,
+.admin-error,
+.error-summary,
+.error {
+  color: var(--brown);
+  background-color: var(--pink);
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  margin: 0.75rem 0;
+  font-weight: 700;
+}
+
+.admin-status.is-error,
+.admin-error {
+  background-color: var(--pink);
+}
+
+.admin-counts {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1rem 0 1.5rem;
+}
+
+.admin-count {
+  padding: 0.75rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.admin-count strong {
+  font-family: "Fredoka", sans-serif;
+  font-size: 1.6rem;
+  color: var(--olive);
+}
+
+.admin-count span {
+  font-size: 0.85rem;
+  color: var(--brown);
+}
+
+.admin-section-head {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.admin-two-col {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+.admin-panel {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-panel h3 {
+  margin-top: 0;
+}
+
+.admin-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.admin-row {
+  border: 2px solid var(--brown);
+  border-radius: 10px;
+  background-color: var(--cream);
+  padding: 0.9rem 1rem;
+  box-shadow: 3px 3px 0 var(--brown-shadow-soft);
+}
+
+.admin-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-row-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+  border: 1.5px solid var(--brown);
+  border-radius: 999px;
+  color: var(--brown);
+  background-color: var(--mint);
+}
+
+.admin-badge.is-new,
+.admin-badge.is-pending {
+  background-color: var(--pink);
+}
+
+.admin-badge.is-muted {
+  background-color: var(--cream);
+}
+
+.admin-meta {
+  display: grid;
+  gap: 0.35rem 1rem;
+  grid-template-columns: 1fr;
+  margin: 0.7rem 0;
+  font-size: 0.9rem;
+}
+
+.admin-meta div {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.admin-meta dt {
+  font-weight: 800;
+  color: var(--olive);
+}
+
+.admin-meta dd {
+  margin: 0;
+  color: var(--brown);
+}
+
+.admin-extra,
+.admin-quote {
+  margin: 0.55rem 0;
+  color: var(--brown);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-quote {
+  font-style: italic;
+  background-color: var(--pink-faint);
+  border-left: 3px solid var(--brown);
+  padding: 0.45rem 0.7rem;
+  border-radius: 4px;
+}
+
+.admin-inline-form,
+.admin-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.admin-inline-form select {
+  max-width: 100%;
+}
+
+.admin-stack-form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.admin-upload-preview {
+  display: block;
+  max-width: 220px;
+  max-height: 180px;
+  margin-top: 0.5rem;
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* Phase 6: Three.js 3D bouquet preview canvas */
+.bouquet-preview canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.bouquet-preview canvas:active {
+  cursor: grabbing;
+}
+
+@media (min-width: 640px) {
+  .review-list,
+  .feedback-list,
+  .portfolio-grid,
+  .tiktok-grid,
+  .admin-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-counts {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .admin-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
