@@ -1,0 +1,55 @@
+# ATCROCHET gift idea blocklist (editable).
+# One whole word or phrase per line. Blank lines and lines starting with # are ignored.
+# Matching is case-insensitive and matches whole words only (e.g. "sex" does not match "unisex").
+# Edit this file to add or remove terms; changes take effect on the next request without a restart.
+
+# Sexual content
+sex
+sexual
+porn
+pornography
+nude
+naked
+erotic
+orgasm
+fetish
+rape
+molest
+
+# Violence
+kill
+killing
+murder
+stab
+stabbing
+shoot
+gun
+bomb
+explosive
+weapon
+violence
+assault
+torture
+
+# Hateful content
+racist
+racism
+nazi
+slur
+hate speech
+white supremacist
+genocide
+antisemitic
+homophobic
+transphobic
+
+# Self-harm
+suicide
+suicidal
+self-harm
+self harm
+hurt myself
+kill myself
+cut myself
+end my life
+overdose

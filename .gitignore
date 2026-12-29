@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment files and secrets (keep the example tracked)
+.env
+.env.*
+!.env.example
+
+# SQLite database and journal files (keep data/catalog.json tracked)
+database/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+
+# Logs
+logs/
+*.log
+
+# User uploads (used in Phase 4)
+public/uploads/*
+!public/uploads/.gitkeep
+
+# OS and editor files
+.DS_Store
+Thumbs.db

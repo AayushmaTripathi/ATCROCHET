@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ATCROCHET — handmade crochet and fuzzy wire bouquets, customized your way.">
+    <meta name="theme-color" content="#FFFAEB">
+    <title>{{title}}</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23FFD0DB' stroke='%234E2C13' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23FFFAEB' stroke='%234E2C13' stroke-width='4'/%3E%3C/svg%3E">
+    <link rel="preload" href="/fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/nunito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/styles.css">
+  </head>
+  <body>
+    {{doodle_sprite}}
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="ATCROCHET home">
+          <svg class="brand-doodle" aria-hidden="true" focusable="false"><use href="#doodle-rose"></use></svg>
+          <span class="brand-word">ATCROCHET</span>
+          <svg class="brand-sparkle" aria-hidden="true" focusable="false"><use href="#doodle-sparkle"></use></svg>
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <ul class="nav-list">
+            <li><a class="nav-link" href="/"{{home_current}}>Home</a></li>
+            <li><a class="nav-link" href="/customize"{{customize_current}}>Customizer</a></li>
+            <!-- Links will replace these labels as each later phase is built. -->
+            <li><a class="nav-link" href="/ready-made"{{readymade_current}}>Ready-made</a></li>
+            <li><a class="nav-link" href="/gift-ideas"{{giftideas_current}}>Gift ideas</a></li>
+            <li><a class="nav-link" href="/feedback"{{feedback_current}}>Feedback</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="site-main" tabindex="-1">
+      <div class="container">
+{{content}}
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <svg class="doodle doodle-xs" aria-hidden="true" focusable="false"><use href="#doodle-heart"></use></svg>
+          <strong>ATCROCHET</strong>
+        </div>
+        <p>Handmade crochet &amp; fuzzy wire bouquets</p>
+        <p class="copyright">&copy; {{year}} ATCROCHET</p>
+      </div>
+    </footer>
+
+    {{scripts}}
+  </body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "_note": "DUMMY PLACEHOLDERS: unit_price values, wrapping cost, ribbon costs, lead_time_days, and the Organza ribbon are unconfirmed placeholders added for Phase 1 testing. Replace them with confirmed shop details before going live.",
+  "_ready_made_note": "DUMMY PLACEHOLDERS: ready_made names and prices are unconfirmed placeholders added for Phase 3 testing, and no product photos have been supplied (photo is null so a doodle placeholder is shown). Replace them with real bouquet details before going live.",
+  "currency": "NPR",
+  "lead_time_days": 2,
+  "flowers": [
+    { "id": "rose", "name": "Rose", "unit_price": 150, "colors": ["red", "pink"] },
+    { "id": "tulip", "name": "Tulip", "unit_price": 120, "colors": ["yellow", "white"] }
+  ],
+  "wrapping": { "cost": 100, "colors": ["kraft", "white", "black"] },
+  "ribbons": [
+    { "id": "satin", "name": "Satin", "cost": 50 },
+    { "id": "organza", "name": "Organza", "cost": 80 }
+  ],
+  "ready_made": [
+    { "id": "sweet-blush", "name": "Sweet Blush", "price": 650, "photo": null },
+    { "id": "sunny-mint", "name": "Sunny Mint", "price": 720, "photo": null },
+    { "id": "cocoa-rose", "name": "Cocoa Rose", "price": 800, "photo": null }
+  ]
+}
