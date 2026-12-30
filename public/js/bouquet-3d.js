@@ -572,6 +572,127 @@
   }
 
   /* ------------------------------------------------------------------
+     GROUP 3: Snapdragon, Lavender, Daisy, Baby's breath, Eucalyptus
+     ------------------------------------------------------------------ */
+
+  function buildSnapdragon(bouquet, THREE, head, flowerColor) {
+    // Tubular flowers arranged along a vertical spike.
+    const tubeMat = getMaterial(THREE, flowerColor, { roughness: 0.9 });
+    const tubeCount = 6;
+    for (let t = 0; t < tubeCount; t += 1) {
+      const ty = -0.08 + (t / (tubeCount - 1)) * 0.16;
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.012, 0.14, 6),
+        tubeMat,
+      );
+      tube.position.copy(head);
+      tube.position.y += ty;
+      tube.rotation.x = Math.PI / 2 + Math.sin(t * 0.8) * 0.15;
+      bouquet.add(tube);
+    }
+    // Green calyx at base.
+    const calyxMat = getMaterial(THREE, OLIVE, { roughness: 0.9 });
+    const calyx = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), calyxMat);
+    calyx.position.copy(head);
+    calyx.position.y -= 0.10;
+    bouquet.add(calyx);
+  }
+
+  function buildLavender(bouquet, THREE, head, flowerColor) {
+    // Spike of tiny purple flowers along a thin stem.
+    const flowerMat = getMaterial(THREE, flowerColor, { roughness: 0.9 });
+    const spikeCount = 10;
+    for (let s = 0; s < spikeCount; s += 1) {
+      const sy = -0.06 + (s / (spikeCount - 1)) * 0.12;
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 5), flowerMat);
+      flower.position.copy(head);
+      flower.position.y += sy;
+      flower.position.x += Math.cos(s * 1.7) * 0.012;
+      flower.position.z += Math.sin(s * 1.7) * 0.012;
+      bouquet.add(flower);
+    }
+  }
+
+  function buildDaisy(bouquet, THREE, head, flowerColor) {
+    // Simple white petals around a yellow center.
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 8;
+    for (let p = 0; p < petalCount; p += 1) {
+      const pa = (p / petalCount) * Math.PI * 2;
+      addPetal(bouquet, THREE, petalMat, head, pa, 0.0, 0.11, 0.1, 0.6);
+    }
+    const centerMat = getMaterial(THREE, '#F6D55C', { roughness: 0.9 });
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), centerMat);
+    center.position.copy(head);
+    center.position.z += 0.04;
+    bouquet.add(center);
+  }
+
+  function buildBabysBreath(bouquet, THREE, head, flowerColor) {
+    // Branching twigs with many tiny white blossoms.
+    const twigMat = getMaterial(THREE, '#8A9A8A', { roughness: 0.9 });
+    const flowerMat = getMaterial(THREE, flowerColor, { roughness: 0.8 });
+    const twigCount = 3;
+    for (let t = 0; t < twigCount; t += 1) {
+      const ta = (t / twigCount) * Math.PI * 2;
+      const twig = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.005, 0.005, 0.14, 4),
+        twigMat,
+      );
+      twig.position.copy(head);
+      twig.position.y += 0.07;
+      twig.position.x += Math.cos(ta) * 0.04;
+      twig.position.z += Math.sin(ta) * 0.04;
+      twig.rotation.set(0.3, ta, 0);
+      bouquet.add(twig);
+      for (let f = 0; f < 4; f += 1) {
+        const fa = (f / 4) * Math.PI * 2;
+        const blossom = new THREE.Mesh(new THREE.SphereGeometry(0.016, 5, 5), flowerMat);
+        blossom.position.copy(head);
+        blossom.position.y += 0.13 + Math.sin(f * 1.5) * 0.02;
+        blossom.position.x += Math.cos(fa) * 0.035;
+        blossom.position.z += Math.sin(fa) * 0.035;
+        bouquet.add(blossom);
+      }
+    }
+  }
+
+  function buildEucalyptus(bouquet, THREE, head, flowerColor) {
+    // Thin branches with pairs of round sage-green leaves.
+    const branchMat = getMaterial(THREE, '#8A9A8A', { roughness: 0.9 });
+    const leafMat = getMaterial(THREE, flowerColor, { roughness: 0.9 });
+    const branchCount = 2;
+    for (let b = 0; b < branchCount; b += 1) {
+      const ba = (b / branchCount) * Math.PI * 2;
+      const branch = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.008, 0.18, 4),
+        branchMat,
+      );
+      branch.position.copy(head);
+      branch.position.y += 0.09;
+      branch.position.x += Math.cos(ba) * 0.05;
+      branch.position.z += Math.sin(ba) * 0.05;
+      branch.rotation.set(0.35, ba, 0.1);
+      bouquet.add(branch);
+      for (let l = 0; l < 3; l += 1) {
+        const ly = 0.09 + l * 0.04;
+        const lx = Math.cos(ba + l * 0.7) * 0.05;
+        const lz = Math.sin(ba + l * 0.7) * 0.05;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), leafMat);
+        leaf.position.copy(head);
+        leaf.position.y += ly;
+        leaf.position.x += lx;
+        leaf.position.z += lz;
+        leaf.scale.set(0.8, 1.0, 0.8);
+        bouquet.add(leaf);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
      Main scene builder
      ------------------------------------------------------------------ */
 
@@ -673,6 +794,21 @@
           break;
         case 'lisianthus':
           buildLisianthus(bouquet, THREE, head, flowerColor);
+          break;
+        case 'snapdragon':
+          buildSnapdragon(bouquet, THREE, head, flowerColor);
+          break;
+        case 'lavender':
+          buildLavender(bouquet, THREE, head, flowerColor);
+          break;
+        case 'daisy':
+          buildDaisy(bouquet, THREE, head, flowerColor);
+          break;
+        case 'babys-breath':
+          buildBabysBreath(bouquet, THREE, head, flowerColor);
+          break;
+        case 'eucalyptus':
+          buildEucalyptus(bouquet, THREE, head, flowerColor);
           break;
         default:
           // Generic multi-petal bloom.
