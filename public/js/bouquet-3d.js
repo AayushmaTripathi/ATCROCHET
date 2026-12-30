@@ -1,6 +1,6 @@
 /* ATCROCHET — Three.js 3D bouquet preview (Phase 6 restyle).
    Plain JavaScript + local Three.js ES module. No downloaded models or textures:
-   all shapes are stylized primitives with shared geometry per shape.
+   all shapes are stylized primitives built per model_type and reused across stems.
    Stem slot uses the Golden Angle spiral: angle = slot * 137.5 degrees,
    radius = spacing * sqrt(slot); visible stems capped at 40.
    Drag to rotate, plus slow auto-rotate that pauses while dragging.
@@ -35,6 +35,17 @@
     white: '#FFFFFF',
     kraft: '#C49A6C',
     black: '#3A2318',
+    orange: '#F6A44A',
+    lilac: '#C8A2C8',
+    blush: '#F4C2C2',
+    'deep pink': '#C74375',
+    peach: '#F5CBA7',
+    blue: '#6FA8DC',
+    green: '#8FBC8F',
+    cream: '#FFFDD0',
+    rust: '#B7410E',
+    purple: '#9B7EBD',
+    sage: '#8FBC8F',
   };
 
   // Ribbon colours follow the catalog ribbon id (name/cost stay in catalog.json).
@@ -45,15 +56,15 @@
     twine: '#C49A6C',
   };
 
-  // Filler colours (decoration only — never priced or listed in the summary).
-  const EUCALYPTUS_SAGE = '#8FBC8F';
-  const BABYS_BREATH = '#FFFFFF';
-  const LEAF_GREEN = '#5D8A5D';
-  const TWINE_GREEN = '#5D8A5D';
-  const KRAFT_INSIDE = '#E8DCC8';
-
   let threePromise = null;
   let activeRenderer = null;
+
+  // Canvas texture cache for petals: base colour gradient + fine veins.
+  const petalTextureCache = new Map();
+
+  // Per model_type geometry/material cache: built once, reused across stems.
+  const modelGeometryCache = new Map();
+  const modelMaterialCache = new Map();
 
   function swatchColor(colorName) {
     const key = String(colorName == null ? '' : colorName).toLowerCase();
@@ -83,11 +94,15 @@
     return threePromise;
   }
 
-  /* Flatten the design into flower stems only. Fillers are decorative and
-     added separately in buildBouquet — they never affect pricing or summary.
-     Each stem keeps a stable slot so positions do not shift when counts change. */
-  function flattenStems(design) {
+  /* Flatten the design into flower stems only. Baby's breath and eucalyptus are
+     now paid choices — they appear as stems like any other flower, never as
+     automatic free fillers. Each stem keeps its model_type from the catalog so
+     positions stay stable when counts change. */
+  function flattenStems(design, catalog) {
     const items = design && Array.isArray(design.items) ? design.items : [];
+    const flowersById = new Map(catalog && Array.isArray(catalog.flowers)
+      ? catalog.flowers.map((f) => [f.id, f])
+      : []);
     const stems = [];
     let slot = 0;
     for (const item of items) {
@@ -95,8 +110,10 @@
       const qty = Math.max(0, Math.min(MAX_STEMS - slot, Math.floor(Number(item.quantity) || 0)));
       const flowerId = String(item.flowerId || 'generic');
       const color = String(item.color || '');
+      const flower = flowersById.get(flowerId);
+      const modelType = flower && flower.model_type ? String(flower.model_type) : flowerId;
       for (let i = 0; i < qty; i += 1) {
-        stems.push({ flowerId, color, slot });
+        stems.push({ flowerId, color, modelType, slot });
         slot += 1;
       }
       if (slot >= MAX_STEMS) break;
@@ -135,7 +152,6 @@
   }
 
   /* Canvas texture for petals: base colour gradient + fine vein lines. */
-  const petalTextureCache = new Map();
   function getPetalTexture(THREE, baseHex) {
     if (petalTextureCache.has(baseHex)) {
       return petalTextureCache.get(baseHex);
@@ -196,10 +212,372 @@
     return tex;
   }
 
-  /** Build the 3D scene with shared geometry and materials. */
+  function getMaterial(THREE, color, opts) {
+    const key = `${color}|${opts && opts.roughness !== undefined ? opts.roughness : 0.85}|${opts && opts.side ? opts.side : 0}|${opts && opts.map ? 'tex' : ''}`;
+    if (modelMaterialCache.has(key)) return modelMaterialCache.get(key);
+    const material = new THREE.MeshStandardMaterial({
+      color,
+      roughness: opts && opts.roughness !== undefined ? opts.roughness : 0.85,
+      metalness: 0,
+      side: opts && opts.side ? opts.side : THREE.FrontSide,
+      map: opts && opts.map,
+      transparent: opts && opts.transparent,
+      opacity: opts && opts.opacity,
+    });
+    modelMaterialCache.set(key, material);
+    return material;
+  }
+
+  function addMesh(bouquet, geometry, material, position, rotation, scale) {
+    const mesh = new THREE.Mesh(geometry, material);
+    if (position) mesh.position.copy(position);
+    if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
+    if (scale) mesh.scale.set(scale.x, scale.y, scale.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    bouquet.add(mesh);
+    return mesh;
+  }
+
+  /* Add a textured petal around a head position. */
+  function addPetal(bouquet, THREE, material, head, angle, lift, reach, tilt, scaleZ) {
+    const mesh = new THREE.Mesh(geometryCache(THREE, 'petal'), material);
+    mesh.position.copy(head);
+    mesh.position.x += Math.cos(angle) * reach;
+    mesh.position.y += lift;
+    mesh.position.z += Math.sin(angle) * reach * 0.72;
+    mesh.rotation.set(tilt, angle, 0);
+    mesh.scale.set(0.85, 0.85, scaleZ || 1);
+    bouquet.add(mesh);
+    return mesh;
+  }
+
+  /* Shared geometry cache keyed by name. */
+  function geometryCache(THREE, name) {
+    if (modelGeometryCache.has(name)) return modelGeometryCache.get(name);
+    let geometry;
+    switch (name) {
+      case 'stem':
+        geometry = new THREE.CylinderGeometry(0.015, 0.019, 1, 6);
+        break;
+      case 'petal':
+        geometry = new THREE.PlaneGeometry(0.42, 0.85, 2, 4);
+        break;
+      case 'disc':
+        geometry = new THREE.CircleGeometry(0.28, 16);
+        break;
+      case 'seed':
+        geometry = new THREE.SphereGeometry(0.03, 6, 6);
+        break;
+      case 'trumpet':
+        geometry = new THREE.CylinderGeometry(0.18, 0.10, 0.5, 8, 1, true);
+        break;
+      case 'leaf':
+        geometry = new THREE.SphereGeometry(0.11, 8, 8);
+        break;
+      default:
+        geometry = new THREE.SphereGeometry(0.2, 8, 8);
+    }
+    modelGeometryCache.set(name, geometry);
+    return geometry;
+  }
+
+  /* ------------------------------------------------------------------
+     GROUP 1: Rose, Tulip, Sunflower, Gerbera, Carnation, Lily, Alstroemeria
+     ------------------------------------------------------------------ */
+
+  function buildRose(bouquet, THREE, head, flowerColor) {
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 14;
+    for (let p = 0; p < petalCount; p += 1) {
+      const layer = Math.floor(p / 7);
+      const pa = (p / petalCount) * Math.PI * 2 + layer * 0.55;
+      const lift = 0.06 + layer * 0.095;
+      const reach = 0.14 + layer * 0.085;
+      const tilt = 0.55 + layer * 0.3;
+      addPetal(bouquet, THREE, petalMat, head, pa, lift, reach, tilt, 1);
+    }
+    const coreMat = getMaterial(THREE, '#' + lightenHex(flowerColor, 55));
+    for (let c = 0; c < 5; c += 1) {
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.055 + c * 0.028, 8, 8), coreMat);
+      core.position.copy(head);
+      core.position.z += 0.075 + c * 0.038;
+      core.scale.set(1 - c * 0.16, 1 - c * 0.16, 1);
+      bouquet.add(core);
+    }
+  }
+
+  function buildTulip(bouquet, THREE, head, flowerColor) {
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 6;
+    for (let p = 0; p < petalCount; p += 1) {
+      const pa = (p / petalCount) * Math.PI * 2;
+      const mesh = new THREE.Mesh(geometryCache(THREE, 'petal'), petalMat);
+      mesh.position.copy(head);
+      mesh.position.y += 0.13;
+      mesh.position.x += Math.cos(pa) * 0.105;
+      mesh.position.z += Math.sin(pa) * 0.105;
+      mesh.rotation.set(pa * 0.55 + 0.35, pa, 0);
+      mesh.scale.set(0.7, 0.85, 1);
+      bouquet.add(mesh);
+    }
+  }
+
+  function buildSunflower(bouquet, THREE, head, flowerColor) {
+    // Outer petal ring.
+    const outerTex = getPetalTexture(THREE, flowerColor);
+    const outerMat = getMaterial(THREE, '#FFFFFF', {
+      map: outerTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const outerCount = 12;
+    for (let p = 0; p < outerCount; p += 1) {
+      const pa = (p / outerCount) * Math.PI * 2;
+      addPetal(bouquet, THREE, outerMat, head, pa, 0.0, 0.17, 0.2, 0.85);
+    }
+    // Inner petal ring (shorter, lighter).
+    const innerLight = '#' + lightenHex(flowerColor, 30);
+    const innerTex = getPetalTexture(THREE, innerLight);
+    const innerMat = getMaterial(THREE, '#FFFFFF', {
+      map: innerTex, side: THREE.DoubleSide, transparent: true, opacity: 0.9,
+    });
+    const innerCount = 8;
+    for (let p = 0; p < innerCount; p += 1) {
+      const pa = ((p + 0.5) / innerCount) * Math.PI * 2;
+      addPetal(bouquet, THREE, innerMat, head, pa, 0.05, 0.10, 0.35, 0.7);
+    }
+    // Seeded disc center.
+    const discMat = getMaterial(THREE, '#B7410E', { roughness: 0.9 });
+    const disc = new THREE.Mesh(geometryCache(THREE, 'disc'), discMat);
+    disc.position.copy(head);
+    disc.position.z += 0.02;
+    disc.rotation.x = Math.PI / 2;
+    bouquet.add(disc);
+    // Seeds around the disc.
+    const seedMat = getMaterial(THREE, '#3A2318', { roughness: 0.95 });
+    for (let s = 0; s < 14; s += 1) {
+      const sa = (s / 14) * Math.PI * 2;
+      const seed = new THREE.Mesh(geometryCache(THREE, 'seed'), seedMat);
+      seed.position.copy(head);
+      seed.position.x += Math.cos(sa) * 0.16;
+      seed.position.y += Math.sin(sa) * 0.16;
+      seed.position.z += 0.04;
+      bouquet.add(seed);
+    }
+  }
+
+  function buildGerbera(bouquet, THREE, head, flowerColor) {
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 16;
+    for (let p = 0; p < petalCount; p += 1) {
+      const pa = (p / petalCount) * Math.PI * 2;
+      addPetal(bouquet, THREE, petalMat, head, pa, 0.02, 0.15, 0.15, 0.75);
+    }
+    const centerMat = getMaterial(THREE, '#C49A6C', { roughness: 0.9 });
+    const center = new THREE.Mesh(geometryCache(THREE, 'disc'), centerMat);
+    center.position.copy(head);
+    center.position.z += 0.02;
+    center.rotation.x = Math.PI / 2;
+    center.scale.set(0.7, 0.7, 1);
+    bouquet.add(center);
+  }
+
+  function buildCarnation(bouquet, THREE, head, flowerColor) {
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    // Three ruffled layers.
+    for (let layer = 0; layer < 3; layer += 1) {
+      const layerCount = 10 + layer * 2;
+      for (let p = 0; p < layerCount; p += 1) {
+        const pa = (p / layerCount) * Math.PI * 2;
+        const lift = layer * 0.04;
+        const reach = 0.11 + layer * 0.04;
+        const tilt = 0.5 + layer * 0.2;
+        addPetal(bouquet, THREE, petalMat, head, pa, lift, reach, tilt, 0.9);
+      }
+    }
+    const centerMat = getMaterial(THREE, '#' + lightenHex(flowerColor, 50));
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), centerMat);
+    center.position.copy(head);
+    center.position.z += 0.1;
+    bouquet.add(center);
+  }
+
+  function buildLily(bouquet, THREE, head, flowerColor) {
+    // 6 trumpet petals curving backward.
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 6;
+    for (let p = 0; p < petalCount; p += 1) {
+      const pa = (p / petalCount) * Math.PI * 2;
+      const mesh = new THREE.Mesh(geometryCache(THREE, 'petal'), petalMat);
+      mesh.position.copy(head);
+      mesh.position.y += 0.08;
+      mesh.position.x += Math.cos(pa) * 0.12;
+      mesh.position.z += Math.sin(pa) * 0.12;
+      mesh.rotation.set(1.1, pa, 0.3);
+      mesh.scale.set(0.9, 1.1, 1);
+      bouquet.add(mesh);
+    }
+    // Stamen tips.
+    const stamenMat = getMaterial(THREE, '#F6D55C', { roughness: 0.9 });
+    for (let s = 0; s < 5; s += 1) {
+      const sa = (s / 5) * Math.PI * 2;
+      const stamen = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.18, 6), stamenMat);
+      stamen.position.copy(head);
+      stamen.position.x += Math.cos(sa) * 0.08;
+      stamen.position.y += 0.16;
+      stamen.position.z += Math.sin(sa) * 0.08;
+      stamen.rotation.set(Math.PI / 2, 0, sa);
+      bouquet.add(stamen);
+    }
+  }
+
+  function buildAlstroemeria(bouquet, THREE, head, flowerColor) {
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 6;
+    for (let p = 0; p < petalCount; p += 1) {
+      const pa = (p / petalCount) * Math.PI * 2;
+      addPetal(bouquet, THREE, petalMat, head, pa, 0.03, 0.13, 0.5, 0.8);
+    }
+    // Darker throat spots.
+    const spotMat = getMaterial(THREE, '#' + lightenHex(flowerColor, -20));
+    for (let s = 0; s < 3; s += 1) {
+      const sa = (s / 3) * Math.PI * 2;
+      const spot = new THREE.Mesh(geometryCache(THREE, 'seed'), spotMat);
+      spot.position.copy(head);
+      spot.position.x += Math.cos(sa) * 0.05;
+      spot.position.y += 0.04;
+      spot.position.z += 0.12 + Math.sin(sa) * 0.05;
+      bouquet.add(spot);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     GROUP 2: Peony, Ranunculus, Hydrangea, Chrysanthemum, Lisianthus
+     ------------------------------------------------------------------ */
+
+  function buildPeony(bouquet, THREE, head, flowerColor) {
+    // Ruffled layered petals, full bloom look.
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    for (let layer = 0; layer < 4; layer += 1) {
+      const layerCount = 8 + layer * 2;
+      for (let p = 0; p < layerCount; p += 1) {
+        const pa = (p / layerCount) * Math.PI * 2;
+        const lift = layer * 0.035;
+        const reach = 0.10 + layer * 0.05;
+        const tilt = 0.45 + layer * 0.25;
+        addPetal(bouquet, THREE, petalMat, head, pa, lift, reach, tilt, 0.85);
+      }
+    }
+    const centerMat = getMaterial(THREE, '#' + lightenHex(flowerColor, 40));
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), centerMat);
+    center.position.copy(head);
+    center.position.z += 0.09;
+    bouquet.add(center);
+  }
+
+  function buildRanunculus(bouquet, THREE, head, flowerColor) {
+    // Many small layered petals, rose-like but denser.
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 18;
+    for (let p = 0; p < petalCount; p += 1) {
+      const layer = Math.floor(p / 6);
+      const pa = (p / petalCount) * Math.PI * 2 + layer * 0.4;
+      const lift = layer * 0.03;
+      const reach = 0.09 + layer * 0.04;
+      const tilt = 0.5 + layer * 0.2;
+      addPetal(bouquet, THREE, petalMat, head, pa, lift, reach, tilt, 0.7);
+    }
+    const centerMat = getMaterial(THREE, '#F6D55C', { roughness: 0.9 });
+    const center = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), centerMat);
+    center.position.copy(head);
+    center.position.z += 0.07;
+    bouquet.add(center);
+  }
+
+  function buildHydrangea(bouquet, THREE, head, flowerColor) {
+    // Rounded cluster of small blooms.
+    const bloomMat = getMaterial(THREE, flowerColor, { roughness: 0.9 });
+    const clusterCount = 14;
+    for (let c = 0; c < clusterCount; c += 1) {
+      const ca = (c / clusterCount) * Math.PI * 2;
+      const cb = Math.acos(1 - 2 * (c / clusterCount));
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), bloomMat);
+      bloom.position.copy(head);
+      bloom.position.x += Math.sin(cb) * Math.cos(ca) * 0.11;
+      bloom.position.y += Math.cos(cb) * 0.11;
+      bloom.position.z += Math.sin(cb) * Math.sin(ca) * 0.11;
+      bouquet.add(bloom);
+    }
+  }
+
+  function buildChrysanthemum(bouquet, THREE, head, flowerColor) {
+    // Many narrow pointed petals in flat layers.
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    for (let layer = 0; layer < 3; layer += 1) {
+      const layerCount = 12 + layer * 4;
+      for (let p = 0; p < layerCount; p += 1) {
+        const pa = (p / layerCount) * Math.PI * 2;
+        const lift = layer * 0.02;
+        const reach = 0.13 + layer * 0.02;
+        const tilt = 0.15 + layer * 0.1;
+        addPetal(bouquet, THREE, petalMat, head, pa, lift, reach, tilt, 0.55);
+      }
+    }
+  }
+
+  function buildLisianthus(bouquet, THREE, head, flowerColor) {
+    // Cup-shaped bloom with ruffled edges.
+    const petalTex = getPetalTexture(THREE, flowerColor);
+    const petalMat = getMaterial(THREE, '#FFFFFF', {
+      map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+    });
+    const petalCount = 7;
+    for (let p = 0; p < petalCount; p += 1) {
+      const pa = (p / petalCount) * Math.PI * 2;
+      const mesh = new THREE.Mesh(geometryCache(THREE, 'petal'), petalMat);
+      mesh.position.copy(head);
+      mesh.position.y += 0.10;
+      mesh.position.x += Math.cos(pa) * 0.095;
+      mesh.position.z += Math.sin(pa) * 0.095;
+      mesh.rotation.set(0.85, pa, 0.15);
+      mesh.scale.set(0.75, 0.9, 1);
+      bouquet.add(mesh);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Main scene builder
+     ------------------------------------------------------------------ */
+
   function buildBouquet(THREE, design, catalog, width, height) {
     const safeDesign = design && typeof design === 'object' ? design : {};
-    const stems = flattenStems(safeDesign);
+    const stems = flattenStems(safeDesign, catalog);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(CREAM);
 
@@ -227,78 +605,31 @@
     fillLight.position.set(-5, 3, 4);
     scene.add(fillLight);
 
-    // Shared geometries (one per shape, reused by every stem/filler).
-    const geometries = {
-      stem: new THREE.CylinderGeometry(0.015, 0.019, 1, 6),
-      petal: new THREE.PlaneGeometry(0.42, 0.85, 2, 4),
-      eucalyptusBranch: new THREE.CylinderGeometry(0.009, 0.009, 1, 4),
-      eucalyptusLeaf: new THREE.SphereGeometry(0.11, 8, 8),
-      babysBreathTwig: new THREE.CylinderGeometry(0.005, 0.005, 1, 4),
-      babysBreathFlower: new THREE.SphereGeometry(0.022, 6, 6),
-      narrowLeaf: new THREE.PlaneGeometry(0.12, 0.55, 1, 3),
-      wrapOuter: new THREE.ConeGeometry(1.55, 2.85, 24, 1, true),
-      wrapInner: new THREE.ConeGeometry(1.28, 2.55, 24, 1, true),
-      twine: new THREE.CylinderGeometry(0.018, 0.018, 1.05, 8),
-      knot: new THREE.SphereGeometry(0.065, 10, 10),
-    };
-
-    const materialCache = new Map();
-    const materials = [];
-    function getMaterial(color, opts) {
-      const key = `${color}|${opts ? opts.roughness : 0.85}|${opts && opts.side ? opts.side : 0}|${opts && opts.map ? 'tex' : ''}`;
-      if (materialCache.has(key)) return materialCache.get(key);
-      const material = new THREE.MeshStandardMaterial({
-        color,
-        roughness: opts && opts.roughness !== undefined ? opts.roughness : 0.85,
-        metalness: 0,
-        side: opts && opts.side ? opts.side : THREE.FrontSide,
-        map: opts && opts.map,
-        transparent: opts && opts.transparent,
-        opacity: opts && opts.opacity,
-      });
-      materialCache.set(key, material);
-      materials.push(material);
-      return material;
-    }
-
-    function addMesh(geometry, material, position, rotation, scale) {
-      const mesh = new THREE.Mesh(geometry, material);
-      if (position) mesh.position.copy(position);
-      if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
-      if (scale) mesh.scale.set(scale.x, scale.y, scale.z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      bouquet.add(mesh);
-      return mesh;
-    }
-
-    // Group rotates as one bouquet when dragged / auto-rotates.
     const bouquet = new THREE.Group();
     bouquet.position.set(0, -0.55, 0);
     scene.add(bouquet);
 
-    // All stems cross at one tie point and fan out below the wrap.
     const tiePoint = new THREE.Vector3(0, -1.15, 0);
-    const spacing = 0.5; // fixed so slot positions never shift when counts change.
+    const spacing = 0.5;
 
-    // ------------------------------------------------------------------
-    // Stems + flowers (loose and airy: different heights, angles, gaps).
-    // ------------------------------------------------------------------
+    const materials = [];
+    function trackMaterial(m) { materials.push(m); return m; }
+
+    // Stems + flowers (loose and airy).
     stems.forEach((stem) => {
       const i = stem.slot;
       const angleRad = (i * GOLDEN_ANGLE_DEG * Math.PI) / 180;
       const radius = spacing * Math.sqrt(i);
-      // Heads at different heights and angles, facing outward.
       const head = new THREE.Vector3(
         Math.cos(angleRad) * radius,
         1.35 + Math.sin(i * 0.8) * 0.4 + Math.cos(i * 1.3) * 0.3,
-        Math.sin(angleRad) * radius * 0.7
+        Math.sin(angleRad) * radius * 0.7,
       );
 
-      // Thin curved green stem from the shared tie point to the head.
+      // Thin curved green stem from shared tie point to head.
       const direction = new THREE.Vector3().subVectors(head, tiePoint);
       const length = direction.length();
-      const stemMesh = new THREE.Mesh(geometries.stem, getMaterial(OLIVE));
+      const stemMesh = new THREE.Mesh(geometryCache(THREE, 'stem'), getMaterial(THREE, OLIVE));
       stemMesh.scale.set(1, length, 1);
       stemMesh.position.copy(tiePoint).addScaledVector(direction, 0.5);
       stemMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
@@ -306,178 +637,83 @@
 
       const flowerColor = swatchColor(stem.color);
 
-      if (stem.flowerId === 'rose') {
-        // Rose: spiral centre with layered, curled petals.
-        const petalTex = getPetalTexture(THREE, flowerColor);
-        const petalMat = getMaterial('#FFFFFF', {
-          map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
-        });
-        const petalCount = 14;
-        for (let p = 0; p < petalCount; p += 1) {
-          const layer = Math.floor(p / 7);
-          const pa = (p / petalCount) * Math.PI * 2 + layer * 0.55;
-          const lift = 0.06 + layer * 0.095;
-          const reach = 0.14 + layer * 0.085;
-          const tilt = 0.55 + layer * 0.3;
-          const mesh = new THREE.Mesh(geometries.petal, petalMat);
-          mesh.position.copy(head);
-          mesh.position.x += Math.cos(pa) * reach;
-          mesh.position.y += lift;
-          mesh.position.z += Math.sin(pa) * reach * 0.72;
-          mesh.rotation.set(tilt, pa, 0.2);
-          mesh.scale.set(0.85 + layer * 0.16, 0.85 + layer * 0.16, 1);
-          bouquet.add(mesh);
-        }
-        // Tight spiral centre.
-        const coreMat = getMaterial('#' + lightenHex(flowerColor, 55));
-        for (let c = 0; c < 5; c += 1) {
-          const core = new THREE.Mesh(new THREE.SphereGeometry(0.055 + c * 0.028, 8, 8), coreMat);
-          core.position.copy(head);
-          core.position.z += 0.075 + c * 0.038;
-          core.scale.set(1 - c * 0.16, 1 - c * 0.16, 1);
-          bouquet.add(core);
-        }
-      } else if (stem.flowerId === 'tulip') {
-        // Tulip: 6 separate cupped petals with pointed tips.
-        const petalTex = getPetalTexture(THREE, flowerColor);
-        const petalMat = getMaterial('#FFFFFF', {
-          map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
-        });
-        const petalCount = 6;
-        for (let p = 0; p < petalCount; p += 1) {
-          const pa = (p / petalCount) * Math.PI * 2;
-          const mesh = new THREE.Mesh(geometries.petal, petalMat);
-          mesh.position.copy(head);
-          mesh.position.y += 0.13;
-          mesh.position.x += Math.cos(pa) * 0.105;
-          mesh.position.z += Math.sin(pa) * 0.105;
-          mesh.rotation.set(pa * 0.55 + 0.35, pa, 0);
-          mesh.scale.set(0.7, 0.85, 1);
-          bouquet.add(mesh);
-        }
-      } else {
-        // Generic: simple multi-petal bloom.
-        const petalTex = getPetalTexture(THREE, flowerColor);
-        const petalMat = getMaterial('#FFFFFF', {
-          map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
-        });
-        const petalCount = 8;
-        for (let p = 0; p < petalCount; p += 1) {
-          const pa = (p / petalCount) * Math.PI * 2;
-          const mesh = new THREE.Mesh(geometries.petal, petalMat);
-          mesh.position.copy(head);
-          mesh.position.y += 0.06;
-          mesh.position.x += Math.cos(pa) * 0.12;
-          mesh.position.z += Math.sin(pa) * 0.12;
-          mesh.rotation.set(0.55, pa, 0);
-          mesh.scale.set(0.75, 0.8, 1);
-          bouquet.add(mesh);
-        }
+      switch (stem.modelType) {
+        case 'rose':
+          buildRose(bouquet, THREE, head, flowerColor);
+          break;
+        case 'tulip':
+          buildTulip(bouquet, THREE, head, flowerColor);
+          break;
+        case 'sunflower':
+          buildSunflower(bouquet, THREE, head, flowerColor);
+          break;
+        case 'gerbera':
+          buildGerbera(bouquet, THREE, head, flowerColor);
+          break;
+        case 'carnation':
+          buildCarnation(bouquet, THREE, head, flowerColor);
+          break;
+        case 'lily':
+          buildLily(bouquet, THREE, head, flowerColor);
+          break;
+        case 'alstroemeria':
+          buildAlstroemeria(bouquet, THREE, head, flowerColor);
+          break;
+        case 'peony':
+          buildPeony(bouquet, THREE, head, flowerColor);
+          break;
+        case 'ranunculus':
+          buildRanunculus(bouquet, THREE, head, flowerColor);
+          break;
+        case 'hydrangea':
+          buildHydrangea(bouquet, THREE, head, flowerColor);
+          break;
+        case 'chrysanthemum':
+          buildChrysanthemum(bouquet, THREE, head, flowerColor);
+          break;
+        case 'lisianthus':
+          buildLisianthus(bouquet, THREE, head, flowerColor);
+          break;
+        default:
+          // Generic multi-petal bloom.
+          const petalTex = getPetalTexture(THREE, flowerColor);
+          const petalMat = getMaterial(THREE, '#FFFFFF', {
+            map: petalTex, side: THREE.DoubleSide, transparent: true, opacity: 0.95,
+          });
+          const petalCount = 8;
+          for (let p = 0; p < petalCount; p += 1) {
+            const pa = (p / petalCount) * Math.PI * 2;
+            addPetal(bouquet, THREE, petalMat, head, pa, 0.05, 0.15, 0.6, 0.75);
+          }
       }
     });
 
-    // ------------------------------------------------------------------
-    // Fillers — decoration only, never priced or listed in the summary.
-    // Hidden when no flowers are selected.
-    // ------------------------------------------------------------------
-    if (stems.length > 0) {
-      const stemCount = stems.length;
-
-      // Eucalyptus: thin branches with pairs of round sage-green leaves.
-      const eucMat = getMaterial(EUCALYPTUS_SAGE, { roughness: 0.9 });
-      const eucalyptusCount = Math.min(3, Math.max(1, Math.floor(stemCount / 3)));
-      for (let e = 0; e < eucalyptusCount; e += 1) {
-        const ea = (e / Math.max(1, eucalyptusCount)) * Math.PI * 2;
-        const ex = Math.cos(ea) * 1.12;
-        const ez = Math.sin(ea) * 1.12;
-        const ey = 0.62 + e * 0.26;
-        const branch = new THREE.Mesh(geometries.eucalyptusBranch, eucMat);
-        branch.position.set(ex, ey - 0.42, ez);
-        branch.rotation.set(0.32, ea, 0.22);
-        branch.scale.set(1, 0.78 + e * 0.14, 1);
-        bouquet.add(branch);
-        for (let l = 0; l < 4; l += 1) {
-          const ly = ey + l * 0.125;
-          const lx = ex + Math.cos(l * 1.3) * 0.09;
-          const lz = ez + Math.sin(l * 1.3) * 0.09;
-          const leaf = new THREE.Mesh(geometries.eucalyptusLeaf, eucMat);
-          leaf.position.set(lx, ly, lz);
-          leaf.scale.set(0.7, 0.9, 0.7);
-          bouquet.add(leaf);
-          const leaf2 = new THREE.Mesh(geometries.eucalyptusLeaf, eucMat);
-          leaf2.position.set(-lx, ly, -lz);
-          leaf2.scale.set(0.7, 0.9, 0.7);
-          bouquet.add(leaf2);
-        }
-      }
-
-      // Baby's breath: branching twigs with many tiny white blossoms.
-      const bbTwigMat = getMaterial('#8A9A8A', { roughness: 0.9 });
-      const bbFlowerMat = getMaterial(BABYS_BREATH, { roughness: 0.8 });
-      const bbCount = Math.min(4, Math.max(1, Math.floor(stemCount / 2)));
-      for (let b = 0; b < bbCount; b += 1) {
-        const ba = (b / Math.max(1, bbCount)) * Math.PI * 2;
-        const bx = Math.cos(ba) * 1.42;
-        const bz = Math.sin(ba) * 1.42;
-        const by = 0.42 + b * 0.16;
-        const twig = new THREE.Mesh(geometries.babysBreathTwig, bbTwigMat);
-        twig.position.set(bx, by - 0.32, bz);
-        twig.rotation.set(0.42, ba, 0.12);
-        twig.scale.set(1, 0.62 + b * 0.11, 1);
-        bouquet.add(twig);
-        for (let f = 0; f < 6; f += 1) {
-          const flower = new THREE.Mesh(geometries.babysBreathFlower, bbFlowerMat);
-          flower.position.set(
-            bx + Math.cos(f * 1.1) * 0.105,
-            by + f * 0.052,
-            bz + Math.sin(f * 1.1) * 0.105
-          );
-          bouquet.add(flower);
-        }
-      }
-
-      // A few long narrow leaves.
-      const narrowMat = getMaterial(LEAF_GREEN, { roughness: 0.9 });
-      for (let n = 0; n < 3; n += 1) {
-        const na = (n / 3) * Math.PI * 2;
-        const nx = Math.cos(na) * 0.92;
-        const nz = Math.sin(na) * 0.92;
-        const leaf = new THREE.Mesh(geometries.narrowLeaf, narrowMat);
-        leaf.position.set(nx, 0.32, nz);
-        leaf.rotation.set(0.62, na, 0);
-        bouquet.add(leaf);
-      }
-    }
-
-    // ------------------------------------------------------------------
-    // Wrap: flared kraft paper — two overlapping layers, uneven folded edges,
-    // lighter inside, narrow neck. Tied with thin green twine + small knot.
-    // ------------------------------------------------------------------
+    // Wrap: flared kraft paper — two overlapping layers, lighter inside,
+    // narrow neck, tied with thin green twine + small knot.
     const wrapColor = swatchColor(safeDesign.wrappingColor);
-    const outerMat = getMaterial(
+    const outerMat = getMaterial(THREE,
       wrapColor === 'kraft' ? KNOWN_SWATCHES.kraft : wrapColor,
-      { side: THREE.DoubleSide, roughness: 0.95 }
-    );
-    const outerWrap = new THREE.Mesh(geometries.wrapOuter, outerMat);
+      { side: THREE.DoubleSide, roughness: 0.95 });
+    const outerWrap = new THREE.Mesh(
+      new THREE.ConeGeometry(1.55, 2.85, 24, 1, true), outerMat);
     outerWrap.position.set(0, -0.32, 0);
     outerWrap.rotation.z = Math.PI;
     bouquet.add(outerWrap);
 
-    const innerMat = getMaterial(
-      wrapColor === 'kraft' ? KRAFT_INSIDE : '#' + lightenHex(wrapColor, 30),
-      { side: THREE.DoubleSide, roughness: 0.9 }
-    );
-    const innerWrap = new THREE.Mesh(geometries.wrapInner, innerMat);
+    const innerMat = getMaterial(THREE,
+      wrapColor === 'kraft' ? '#' + lightenHex(KNOWN_SWATCHES.kraft, 30) : '#' + lightenHex(wrapColor, 30),
+      { side: THREE.DoubleSide, roughness: 0.9 });
+    const innerWrap = new THREE.Mesh(
+      new THREE.ConeGeometry(1.28, 2.55, 24, 1, true), innerMat);
     innerWrap.position.set(0, -0.26, 0);
     innerWrap.rotation.z = Math.PI;
     innerWrap.scale.set(0.91, 0.94, 0.91);
     bouquet.add(innerWrap);
 
     // Uneven folded edges (flared flaps).
-    const flapMat = getMaterial(
+    const flapMat = getMaterial(THREE,
       wrapColor === 'kraft' ? '#' + lightenHex(KNOWN_SWATCHES.kraft, 18) : '#' + lightenHex(wrapColor, 22),
-      { side: THREE.DoubleSide, roughness: 0.9 }
-    );
+      { side: THREE.DoubleSide, roughness: 0.9 });
     for (let f = 0; f < 3; f += 1) {
       const fa = (f / 3) * Math.PI * 2;
       const flap = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.48), flapMat);
@@ -486,21 +722,18 @@
       bouquet.add(flap);
     }
 
-    // Thin green twine around the neck + small knot.
-    const twineMat = getMaterial(TWINE_GREEN, { roughness: 0.95 });
-    const twine = new THREE.Mesh(geometries.twine, twineMat);
+    // Thin green twine + small knot.
+    const twineMat = getMaterial(THREE, KNOWN_SWATCHES.sage, { roughness: 0.95 });
+    const twine = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.05, 8), twineMat);
     twine.position.set(0, -0.92, 0);
     twine.rotation.z = Math.PI / 2;
     bouquet.add(twine);
 
-    const knotMat = getMaterial(TWINE_GREEN, { roughness: 0.95 });
-    const knot = new THREE.Mesh(geometries.knot, knotMat);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), twineMat);
     knot.position.set(0, -0.92, 0.34);
     bouquet.add(knot);
 
-    // ------------------------------------------------------------------
-    // Auto-fit camera to the bouquet contents (smooth on mobile too).
-    // ------------------------------------------------------------------
+    // Auto-fit camera to bouquet contents.
     const box = new THREE.Box3().setFromObject(bouquet);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
@@ -509,14 +742,11 @@
     camera.position.set(center.x, center.y + maxDim * 0.42, center.z + fitDistance);
     camera.lookAt(center);
     if (width < height) {
-      // Portrait / mobile: pull back slightly and look more from above.
       camera.position.set(center.x, center.y + maxDim * 0.32, center.z + fitDistance * 1.12);
       camera.lookAt(center);
     }
 
-    // ------------------------------------------------------------------
     // Interaction: drag to rotate + slow auto-rotate (pauses while dragging).
-    // ------------------------------------------------------------------
     let rotationY = 0;
     let rotationX = 0;
     let dragging = false;
@@ -558,7 +788,7 @@
 
     animate();
 
-    return { renderer, scene, camera, geometries, materials, animationFrameId };
+    return { renderer, scene, camera, geometries: [], materials, animationFrameId };
   }
 
   /** Replace the container's contents with the 3D canvas, or fall back to 2D SVG. */
@@ -576,7 +806,6 @@
       container.replaceChildren(activeRenderer.renderer.domElement);
       return true;
     } catch {
-      // WebGL or module load failed: hide preview, fall back to 2D SVG.
       return fallbackTo2D(container, design, catalog);
     }
   }
