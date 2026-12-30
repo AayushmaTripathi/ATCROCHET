@@ -3,6 +3,7 @@
 
   const FIELD_MAP = {
     design: { errorId: 'design-error', targetId: 'flowers-heading' },
+    size: { errorId: 'size-error', targetId: 'flowers-heading' },
     wrappingColor: { errorId: 'wrapping-error', targetId: 'wrapping-heading' },
     ribbonId: { errorId: 'ribbon-error', targetId: 'wrapping-heading' },
     name: { errorId: 'name-error', inputId: 'customer-name' },
@@ -12,9 +13,6 @@
     giftCardMessage: { errorId: 'gift-card-message-error', inputId: 'gift-card-message' },
   };
 
-  // Shared swatch palette lives in bouquet-preview.js so stepper dots, wrapping swatches,
-  // and the bouquet illustration always use the exact same catalog color mapping.
-  // The small local fallback keeps swatches working if the preview script cannot load.
   const FALLBACK_SWATCHES = {
     red: '#D64550',
     pink: '#F29BB2',
@@ -22,6 +20,17 @@
     white: '#FFFFFF',
     kraft: '#C49A6C',
     black: '#3A2318',
+    orange: '#F6A44A',
+    lilac: '#C8A2C8',
+    blush: '#F4C2C2',
+    'deep pink': '#C74375',
+    peach: '#F5CBA7',
+    blue: '#6FA8DC',
+    green: '#8FBC8F',
+    cream: '#FFFDD0',
+    rust: '#B7410E',
+    purple: '#9B7EBD',
+    sage: '#8FBC8F',
   };
 
   function swatchColor(colorName) {
@@ -75,7 +84,10 @@
 
     const bootstrap = JSON.parse(bootstrapEl.textContent);
     const { catalog, limits, earliestDate, earliestDateFormatted } = bootstrap;
-    const { calculateLiveQuote, formatMoney } = window.BouquetPricing;
+    const { calculateLiveQuote, formatMoney, resolveSize } = window.BouquetPricing;
+
+    const sizeOptions = limits.sizeOptions || catalog.size_options;
+    const defaultSize = sizeOptions.find((s) => s.id === 'medium') || sizeOptions[0];
 
     const quantityByKey = new Map();
     for (const flower of catalog.flowers) {
@@ -90,6 +102,9 @@
       }
     }
 
+    let selectedSize = bootstrap.initialDesign.size
+      ? sizeOptions.find((s) => s.id === bootstrap.initialDesign.size)?.id || defaultSize.id
+      : defaultSize.id;
     let selectedWrapping = catalog.wrapping.colors.includes(bootstrap.initialDesign.wrappingColor)
       ? bootstrap.initialDesign.wrappingColor
       : catalog.wrapping.colors[0];
@@ -100,8 +115,10 @@
     let isSubmitting = false;
 
     const flowerOptionsEl = document.getElementById('flower-options');
+    const sizeOptionsEl = document.getElementById('size-options');
     const wrappingOptionsEl = document.getElementById('wrapping-options');
     const ribbonOptionsEl = document.getElementById('ribbon-options');
+    const flowerSearchEl = document.getElementById('flower-search');
     const summaryEmptyEl = document.getElementById('summary-empty');
     const summaryLinesEl = document.getElementById('summary-lines');
     const summaryWrappingLabel = document.getElementById('summary-wrapping-label');
@@ -110,8 +127,12 @@
     const summaryRibbonCost = document.getElementById('summary-ribbon-cost');
     const liveTotalEl = document.getElementById('live-total');
     const summaryStemsEl = document.getElementById('summary-stems');
+    const summarySizeNameEl = document.getElementById('summary-size-name');
+    const summarySizeLimitEl = document.getElementById('summary-size-limit');
+    const summarySizeEl = document.getElementById('summary-size');
     const limitHintEl = document.getElementById('limit-hint');
     const limitFeedbackEl = document.getElementById('limit-feedback');
+    const sizeErrorEl = document.getElementById('size-error');
     const wrappingUnitCostEl = document.getElementById('wrapping-unit-cost');
     const bouquetPreviewEl = document.getElementById('bouquet-preview');
 
@@ -133,28 +154,113 @@
 
     const rowRefs = [];
     const choiceLabels = [];
+    const cardRefs = [];
+    let expandedCardId = null;
 
     limitHintEl.textContent = `Pick at least ${limits.minTotalStems} stem and up to ${limits.maxTotalStems} stems in total (up to ${limits.maxQuantityPerOption} of one flower color).`;
     wrappingUnitCostEl.textContent = formatMoney(catalog.wrapping.cost, catalog.currency);
     dateInput.min = earliestDate;
 
+    function totalStems() {
+      let sum = 0;
+      for (const qty of quantityByKey.values()) sum += qty;
+      return sum;
+    }
+
+    function currentMaxStems() {
+      const size = sizeOptions.find((s) => s.id === selectedSize);
+      return size ? size.max_stems : limits.maxTotalStems;
+    }
+
+    function renderSizeControls() {
+      sizeOptionsEl.replaceChildren();
+      sizeOptions.forEach((size) => {
+        const label = createEl('label', 'choice-label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'bouquetSize';
+        radio.value = size.id;
+        radio.checked = size.id === selectedSize;
+
+        const card = createEl('span', 'choice-card size-choice-card');
+        card.append(
+          createEl('strong', '', size.name),
+          createEl('small', '', `up to ${size.max_stems} stems`),
+        );
+        label.append(radio, card);
+
+        label.classList.toggle('is-selected', radio.checked);
+        radio.addEventListener('change', () => {
+          if (radio.checked) {
+            requestSizeChange(size.id);
+          }
+        });
+        sizeOptionsEl.appendChild(label);
+      });
+    }
+
+    function requestSizeChange(newSizeId) {
+      if (newSizeId === selectedSize) return;
+      const newMax = sizeOptions.find((s) => s.id === newSizeId)?.max_stems;
+      const current = totalStems();
+      if (newMax !== undefined && current > newMax) {
+        sizeErrorEl.textContent = `You have ${current} stems selected. Remove ${current - newMax} more before switching to ${newSizeId === 'small' ? 'Small' : newSizeId === 'medium' ? 'Medium' : 'Large'}.`;
+        sizeErrorEl.hidden = false;
+        // Revert radio selection in DOM
+        const radios = sizeOptionsEl.querySelectorAll('input[name="bouquetSize"]');
+        for (const r of radios) {
+          r.checked = r.value === selectedSize;
+        }
+        return;
+      }
+      selectedSize = newSizeId;
+      sizeErrorEl.hidden = true;
+      sizeErrorEl.textContent = '';
+      for (const label of sizeOptionsEl.querySelectorAll('label.choice-label')) {
+        const r = label.querySelector('input');
+        label.classList.toggle('is-selected', r.value === selectedSize);
+      }
+      updateSummary();
+    }
+
     function renderFlowerControls() {
       flowerOptionsEl.replaceChildren();
+      rowRefs.length = 0;
+      cardRefs.length = 0;
+
+      const searchTerm = (flowerSearchEl.value || '').toLowerCase().trim();
 
       catalog.flowers.forEach((flower, flowerIndex) => {
-        const card = createEl('article', 'flower-card');
+        if (searchTerm && !flower.name.toLowerCase().includes(searchTerm)) {
+          return;
+        }
+
+        const card = createEl('article', 'flower-card flower-card-collapsed');
+        card.id = `flower-card-${flower.id}`;
         card.setAttribute('aria-label', flower.name);
 
         const header = createEl('div', 'flower-card-header');
+        header.setAttribute('role', 'button');
+        header.setAttribute('tabindex', '0');
+        header.setAttribute('aria-expanded', 'false');
+        header.setAttribute('aria-controls', `flower-colors-${flower.id}`);
+        header.id = `flower-group-${flowerIndex}`;
+        card.setAttribute('aria-labelledby', header.id);
+
         header.appendChild(createDoodle(flowerIconId(flower.id), 'doodle flower-card-icon'));
         const titleWrap = createEl('div', 'flower-title-text');
         const heading = createEl('h3', '', flower.name);
-        heading.id = `flower-group-${flowerIndex}`;
-        card.setAttribute('aria-labelledby', heading.id);
         const unitPill = createEl('span', 'unit-price-pill', `${formatMoney(flower.unit_price, catalog.currency)} each`);
         titleWrap.append(heading, unitPill);
-        header.appendChild(titleWrap);
+        const expandBtn = createEl('button', 'flower-expand-btn', 'Choose colors');
+        expandBtn.type = 'button';
+        expandBtn.setAttribute('aria-label', `Choose ${flower.name} colors`);
+        header.appendChild(titleWrap, expandBtn);
         card.appendChild(header);
+
+        const colorsBody = createEl('div', 'flower-colors-body');
+        colorsBody.id = `flower-colors-${flower.id}`;
+        colorsBody.hidden = true;
 
         flower.colors.forEach((color, colorIndex) => {
           const key = `${flower.id}\u0000${color}`;
@@ -202,7 +308,7 @@
           stepper.append(minusBtn, input, plusBtn);
           const lineTotalEl = createEl('div', 'line-total');
           row.append(label, stepper, lineTotalEl);
-          card.appendChild(row);
+          colorsBody.appendChild(row);
 
           const ref = { key, flower, color, input, minusBtn, plusBtn, lineTotalEl };
           rowRefs.push(ref);
@@ -224,7 +330,7 @@
             const clamped = clampQuantity(key, requested);
             quantityByKey.set(key, clamped);
             if (clamped !== requested) {
-              showLimitMessage(`Maximum ${limits.maxQuantityPerOption} per flower color and ${limits.maxTotalStems} stems total.`);
+              showLimitMessage(`Maximum ${limits.maxQuantityPerOption} per flower color and ${currentMaxStems()} stems total for ${selectedSize.charAt(0).toUpperCase() + selectedSize.slice(1)} size.`);
             } else {
               limitFeedbackEl.textContent = '';
             }
@@ -239,8 +345,51 @@
           input.addEventListener('blur', normalizeInput);
         });
 
+        header.addEventListener('click', () => toggleCard(flower.id));
+        header.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleCard(flower.id);
+          }
+        });
+
+        cardRefs.push({ flowerId: flower.id, card, header, colorsBody, expandBtn });
+        card.appendChild(colorsBody);
         flowerOptionsEl.appendChild(card);
       });
+    }
+
+    function toggleCard(flowerId) {
+      if (expandedCardId === flowerId) {
+        collapseCard(flowerId);
+      } else {
+        if (expandedCardId) {
+          collapseCard(expandedCardId);
+        }
+        expandCard(flowerId);
+      }
+    }
+
+    function expandCard(flowerId) {
+      const ref = cardRefs.find((r) => r.flowerId === flowerId);
+      if (!ref) return;
+      ref.card.classList.remove('flower-card-collapsed');
+      ref.card.classList.add('flower-card-expanded');
+      ref.header.setAttribute('aria-expanded', 'true');
+      ref.colorsBody.hidden = false;
+      ref.expandBtn.textContent = 'Collapse';
+      expandedCardId = flowerId;
+    }
+
+    function collapseCard(flowerId) {
+      const ref = cardRefs.find((r) => r.flowerId === flowerId);
+      if (!ref) return;
+      ref.card.classList.remove('flower-card-expanded');
+      ref.card.classList.add('flower-card-collapsed');
+      ref.header.setAttribute('aria-expanded', 'false');
+      ref.colorsBody.hidden = true;
+      ref.expandBtn.textContent = 'Choose colors';
+      expandedCardId = null;
     }
 
     function clampQuantity(key, requested) {
@@ -251,7 +400,7 @@
           otherStems += qty;
         }
       }
-      const maxAllowedForThisRow = Math.max(0, Math.min(limits.maxQuantityPerOption, limits.maxTotalStems - otherStems));
+      const maxAllowedForThisRow = Math.max(0, Math.min(limits.maxQuantityPerOption, currentMaxStems() - otherStems));
       const safeInteger = Number.isInteger(requested) ? requested : currentQty;
       return Math.min(maxAllowedForThisRow, Math.max(0, safeInteger));
     }
@@ -263,10 +412,11 @@
       quantityByKey.set(key, clamped);
 
       if (delta > 0 && clamped === current) {
+        const sizeName = sizeOptions.find((s) => s.id === selectedSize)?.name || selectedSize;
         showLimitMessage(
           current >= limits.maxQuantityPerOption
             ? `You can choose up to ${limits.maxQuantityPerOption} of one flower color.`
-            : `A bouquet can have up to ${limits.maxTotalStems} stems in total.`,
+            : `A ${sizeName} bouquet can have up to ${currentMaxStems()} stems in total.`,
         );
       } else {
         limitFeedbackEl.textContent = '';
@@ -282,6 +432,16 @@
     function showLimitMessage(message) {
       limitFeedbackEl.textContent = message;
     }
+
+    flowerSearchEl.addEventListener('input', () => {
+      renderFlowerControls();
+      if (expandedCardId) {
+        const ref = cardRefs.find((r) => r.flowerId === expandedCardId);
+        if (ref && !ref.colorsBody.hidden) {
+          expandCard(expandedCardId);
+        }
+      }
+    });
 
     function renderChoiceControls() {
       wrappingOptionsEl.replaceChildren();
@@ -366,7 +526,7 @@
           }
         }
       }
-      return { items, wrappingColor: selectedWrapping, ribbonId: selectedRibbon };
+      return { size: selectedSize, items, wrappingColor: selectedWrapping, ribbonId: selectedRibbon };
     }
 
     function appendSummaryLine(listEl, nameText, priceText) {
@@ -381,8 +541,6 @@
     let previewRenderId = 0;
 
     function renderBouquet(design) {
-      // Show the 2D SVG immediately so the preview is never blank while Three.js loads.
-      // Then upgrade to the 3D preview; if WebGL or the module fails, keep/fall back to 2D.
       const renderId = ++previewRenderId;
       if (window.BouquetPreview && typeof window.BouquetPreview.render === 'function') {
         window.BouquetPreview.render(bouquetPreviewEl, design, catalog);
@@ -424,13 +582,22 @@
       liveTotalEl.textContent = formatMoney(quote.total, quote.currency);
       summaryStemsEl.textContent = String(quote.totalStems);
 
+      const size = sizeOptions.find((s) => s.id === quote.size) || defaultSize;
+      summarySizeNameEl.textContent = size.name;
+      summarySizeLimitEl.textContent = `(max ${size.max_stems} stems)`;
+      summarySizeEl.hidden = false;
+
+      const stemsUsed = quote.totalStems;
+      const maxStems = quote.sizeMaxStems || limits.maxTotalStems;
+      limitHintEl.textContent = `${stemsUsed}/${maxStems} stems (${size.name} size). Up to ${limits.maxQuantityPerOption} of one flower color.`;
+
       for (const ref of rowRefs) {
         const qty = quantityByKey.get(ref.key) || 0;
         ref.lineTotalEl.textContent = formatMoney(ref.flower.unit_price * qty, quote.currency);
         ref.minusBtn.disabled = isSubmitting || qty === 0;
         ref.plusBtn.disabled = isSubmitting
           || qty >= limits.maxQuantityPerOption
-          || quote.totalStems >= limits.maxTotalStems;
+          || stemsUsed >= maxStems;
         ref.input.disabled = isSubmitting;
       }
 
@@ -504,7 +671,6 @@
         }
       }
 
-      // Preserve unexpected error keys safely as plain text entries.
       for (const [fieldKey, message] of Object.entries(source)) {
         if (!handledKeys.has(fieldKey) && typeof message === 'string' && message.trim()) {
           summaryItems.push(createEl('li', '', message));
@@ -621,6 +787,7 @@
     function showConfirmation(data) {
       document.getElementById('confirmed-order-code').textContent = data.orderCode;
       document.getElementById('confirmed-date').textContent = data.dateNeededFormatted;
+      document.getElementById('confirmed-size').textContent = data.quote.sizeName;
       document.getElementById('confirmed-total').textContent = data.totalFormatted;
       document.getElementById('confirmed-stems').textContent = String(data.quote.totalStems);
 
@@ -639,7 +806,6 @@
         `Ribbon: ${data.quote.ribbonName} (${formatMoney(data.quote.ribbonCost, data.currency)})`,
       ].join('  •  ');
 
-      // Preview from the user's own textarea value via textContent (never HTML).
       const giftText = giftInput.value.trim();
       const giftWrap = document.getElementById('confirmed-gift-wrap');
       giftWrap.hidden = !giftText;
@@ -665,15 +831,12 @@
         ref.input.value = '0';
       }
 
+      selectedSize = defaultSize.id;
       selectedWrapping = catalog.wrapping.colors[0];
       selectedRibbon = catalog.ribbons[0].id;
-      for (const entry of choiceLabels) {
-        if (entry.radio.name === 'wrappingColor') {
-          entry.radio.checked = entry.radio.value === selectedWrapping;
-        } else if (entry.radio.name === 'ribbonId') {
-          entry.radio.checked = entry.radio.value === selectedRibbon;
-        }
-      }
+
+      renderSizeControls();
+      renderChoiceControls();
       updateChoiceSelectedState();
 
       orderForm.reset();
@@ -722,6 +885,7 @@
       copyTextToClipboard(url, 'Bouquet design link copied!');
     });
 
+    renderSizeControls();
     renderFlowerControls();
     renderChoiceControls();
     updateSummary();

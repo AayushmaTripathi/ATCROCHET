@@ -8,11 +8,14 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  const DEFAULT_SIZE_ID = 'medium';
+
   /**
    * Pure live-total mirror of src/pricing.js. Returns the exact same quote shape
    * for a validated design so tests can compare client and server results directly.
    */
   function calculateLiveQuote(design, catalog) {
+    const size = resolveSize(design && design.size, catalog);
     const flowersById = new Map(catalog.flowers.map((flower) => [flower.id, flower]));
     const items = [];
     let totalStems = 0;
@@ -44,6 +47,9 @@
 
     return {
       items: items,
+      size: size.id,
+      sizeName: size.name,
+      sizeMaxStems: size.max_stems,
       wrappingColor: design.wrappingColor,
       wrappingCost: wrappingCost,
       ribbonId: ribbon.id,
@@ -55,6 +61,14 @@
     };
   }
 
+  function resolveSize(sizeId, catalog) {
+    if (!sizeId || typeof sizeId !== 'string') {
+      return catalog.size_options.find((s) => s.id === DEFAULT_SIZE_ID) || catalog.size_options[0];
+    }
+    const size = catalog.size_options.find((s) => s.id === sizeId);
+    return size || catalog.size_options.find((s) => s.id === DEFAULT_SIZE_ID) || catalog.size_options[0];
+  }
+
   function formatMoney(amount, currency) {
     const formattedNumber = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amount);
     const prefix = currency === 'NPR' ? 'Rs.' : currency;
@@ -64,5 +78,6 @@
   return {
     calculateLiveQuote: calculateLiveQuote,
     formatMoney: formatMoney,
+    resolveSize: resolveSize,
   };
 });

@@ -3,9 +3,29 @@
   "_ready_made_note": "DUMMY PLACEHOLDERS: ready_made names and prices are unconfirmed placeholders added for Phase 3 testing, and no product photos have been supplied (photo is null so a doodle placeholder is shown). Replace them with real bouquet details before going live.",
   "currency": "NPR",
   "lead_time_days": 2,
+  "size_options": [
+    { "id": "small", "name": "Small", "max_stems": 7 },
+    { "id": "medium", "name": "Medium", "max_stems": 15 },
+    { "id": "large", "name": "Large", "max_stems": 25 }
+  ],
   "flowers": [
-    { "id": "rose", "name": "Rose", "unit_price": 150, "colors": ["red", "pink"] },
-    { "id": "tulip", "name": "Tulip", "unit_price": 120, "colors": ["yellow", "white"] }
+    { "id": "rose", "name": "Rose", "unit_price": 150, "colors": ["red", "pink"], "model_type": "rose" },
+    { "id": "tulip", "name": "Tulip", "unit_price": 120, "colors": ["yellow", "white"], "model_type": "tulip" },
+    { "id": "sunflower", "name": "Sunflower", "unit_price": 200, "colors": ["yellow", "orange"], "model_type": "sunflower" },
+    { "id": "gerbera", "name": "Gerbera", "unit_price": 130, "colors": ["pink", "red", "white", "orange"], "model_type": "gerbera" },
+    { "id": "carnation", "name": "Carnation", "unit_price": 100, "colors": ["red", "pink", "white"], "model_type": "carnation" },
+    { "id": "lily", "name": "Lily", "unit_price": 250, "colors": ["white", "pink", "orange"], "model_type": "lily" },
+    { "id": "alstroemeria", "name": "Alstroemeria", "unit_price": 140, "colors": ["pink", "lilac", "orange"], "model_type": "alstroemeria" },
+    { "id": "peony", "name": "Peony", "unit_price": 300, "colors": ["blush", "deep pink", "white"], "model_type": "peony" },
+    { "id": "ranunculus", "name": "Ranunculus", "unit_price": 180, "colors": ["peach", "pink", "yellow"], "model_type": "ranunculus" },
+    { "id": "hydrangea", "name": "Hydrangea", "unit_price": 350, "colors": ["white", "blue", "green"], "model_type": "hydrangea" },
+    { "id": "chrysanthemum", "name": "Chrysanthemum", "unit_price": 110, "colors": ["cream", "yellow", "rust"], "model_type": "chrysanthemum" },
+    { "id": "lisianthus", "name": "Lisianthus", "unit_price": 160, "colors": ["white", "purple", "pink"], "model_type": "lisianthus" },
+    { "id": "snapdragon", "name": "Snapdragon", "unit_price": 130, "colors": ["pink", "yellow", "purple"], "model_type": "snapdragon" },
+    { "id": "lavender", "name": "Lavender", "unit_price": 90, "colors": ["purple"], "model_type": "lavender" },
+    { "id": "daisy", "name": "Daisy", "unit_price": 80, "colors": ["white"], "model_type": "daisy" },
+    { "id": "babys-breath", "name": "Baby's breath", "unit_price": 70, "colors": ["white", "blush"], "model_type": "babys-breath" },
+    { "id": "eucalyptus", "name": "Eucalyptus", "unit_price": 80, "colors": ["sage"], "model_type": "eucalyptus" }
   ],
   "wrapping": { "cost": 100, "colors": ["kraft", "white", "black"] },
   "ribbons": [

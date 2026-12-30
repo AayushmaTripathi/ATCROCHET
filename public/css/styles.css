@@ -2208,3 +2208,299 @@ svg {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* ============================================================
+   Phase: Bouquet size selector, flower search, collapsible cards
+   ============================================================ */
+.size-fieldset {
+  border: 2px solid var(--brown);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0 1rem;
+  background-color: var(--cream);
+}
+
+.size-fieldset legend {
+  font-weight: 800;
+  color: var(--olive);
+  font-size: 1rem;
+  padding: 0 0.5rem;
+}
+
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.size-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 2px solid var(--brown-line-soft);
+  border-radius: 8px;
+  background-color: var(--pink-faint);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.size-choice-card strong {
+  color: var(--brown);
+  font-size: 1.1rem;
+}
+
+.size-choice-card small {
+  color: var(--olive);
+  font-size: 0.85rem;
+}
+
+.choice-label.is-selected .size-choice-card {
+  border-color: var(--brown);
+  background-color: var(--pink-soft);
+}
+
+/* Flower search */
+.flower-search-wrap {
+  margin: 0.75rem 0 0.75rem;
+  position: relative;
+}
+
+.flower-search-wrap input[type="search"] {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid var(--brown);
+  border-radius: 8px;
+  background-color: var(--cream);
+  color: var(--brown);
+  font-family: inherit;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.flower-search-wrap input[type="search"]:focus {
+  outline: 3px solid var(--olive);
+  border-color: var(--olive);
+}
+
+/* Flower grid - collapsible cards */
+.flower-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.flower-card {
+  border: 2px solid var(--brown-line-soft);
+  border-radius: 10px;
+  background-color: var(--cream);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.flower-card:hover {
+  border-color: var(--brown);
+  box-shadow: 3px 3px 0 var(--brown-shadow-soft);
+}
+
+.flower-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  cursor: pointer;
+  background-color: var(--pink-faint);
+}
+
+.flower-card-header:focus-visible {
+  outline: 3px solid var(--olive);
+  outline-offset: 2px;
+}
+
+.flower-card-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.flower-title-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.flower-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--brown);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unit-price-pill {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--olive);
+  font-weight: 800;
+}
+
+.flower-expand-btn {
+  margin-left: auto;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  background-color: var(--mint);
+  border: 2px solid var(--brown);
+  border-radius: 6px;
+  color: var(--brown);
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.flower-expand-btn:hover {
+  background-color: var(--brown);
+  color: var(--cream);
+}
+
+.flower-colors-body {
+  padding: 0.75rem;
+  border-top: 1px solid var(--brown-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.color-qty-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background-color: var(--pink-faint);
+  border-radius: 6px;
+}
+
+.color-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  cursor: pointer;
+}
+
+.swatch-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--brown);
+  flex-shrink: 0;
+}
+
+.swatch-dot-lg {
+  width: 22px;
+  height: 22px;
+}
+
+.color-name-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.color-name {
+  font-weight: 800;
+  color: var(--brown);
+  font-size: 0.9rem;
+}
+
+.option-unit {
+  font-size: 0.75rem;
+  color: var(--olive);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.stepper-btn {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--brown);
+  border-radius: 6px;
+  background-color: var(--cream);
+  color: var(--brown);
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+}
+
+.stepper-btn:hover {
+  background-color: var(--brown);
+  color: var(--cream);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qty-input {
+  width: 42px;
+  height: 26px;
+  border: 2px solid var(--brown);
+  border-radius: 6px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--brown);
+  background-color: var(--cream);
+}
+
+.qty-input:focus {
+  outline: 3px solid var(--olive);
+  border-color: var(--olive);
+}
+
+.line-total {
+  font-weight: 800;
+  color: var(--olive);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.stem-count {
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+  color: var(--brown);
+}
+
+.stem-count strong {
+  color: var(--olive);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 640px) {
+  .flower-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}

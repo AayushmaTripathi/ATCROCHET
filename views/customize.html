@@ -33,7 +33,23 @@
         <svg class="doodle doodle-sm header-doodle" aria-hidden="true" focusable="false"><use href="#doodle-flower"></use></svg>
       </div>
       <p class="section-hint">Pick how many of each flower color you would like. Only colors available for each flower are listed.</p>
-      <div id="flower-options" class="flower-list"></div>
+
+      <!-- Bouquet size selector -->
+      <fieldset class="option-fieldset size-fieldset" aria-describedby="size-note">
+        <legend>Bouquet size</legend>
+        <p id="size-note" class="section-hint">Choose how many stems fit in your bouquet. Switching to a smaller size blocks the change if you already have more stems than it allows.</p>
+        <div id="size-options" class="size-grid"></div>
+        <p id="size-error" class="field-error" role="alert" hidden></p>
+      </fieldset>
+
+      <!-- Flower search -->
+      <div class="flower-search-wrap">
+        <label for="flower-search" class="visually-hidden">Search flowers</label>
+        <input id="flower-search" type="search" placeholder="Search flowers…" aria-describedby="flower-search-hint" autocomplete="off">
+        <p id="flower-search-hint" class="mini-hint" hidden>Type to filter the flower list below.</p>
+      </div>
+
+      <div id="flower-options" class="flower-list flower-grid"></div>
       <p id="design-error" class="field-error" role="alert" hidden></p>
     </section>
 
@@ -94,6 +110,7 @@
     </dl>
 
     <p class="stem-count"><strong id="summary-stems">0</strong> stems selected</p>
+    <p id="summary-size" class="stem-count">Size: <strong id="summary-size-name">Medium</strong> <span id="summary-size-limit">(max 15 stems)</span></p>
     <p id="limit-hint" class="mini-hint"></p>
     <p id="limit-feedback" class="mini-feedback" role="status" aria-live="polite"></p>
     <a class="btn btn-secondary summary-jump" href="#order-form-section">Go to order form <span aria-hidden="true">&#8595;</span></a>
@@ -185,6 +202,7 @@
 
   <dl class="confirmation-meta">
     <div><dt>Date needed</dt><dd id="confirmed-date"></dd></div>
+    <div><dt>Size</dt><dd id="confirmed-size"></dd></div>
     <div><dt>Total</dt><dd id="confirmed-total"></dd></div>
     <div><dt>Stems</dt><dd id="confirmed-stems"></dd></div>
   </dl>

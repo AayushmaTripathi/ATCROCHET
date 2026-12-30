@@ -281,6 +281,7 @@ function createApp({
           minTotalStems: MIN_TOTAL_STEMS,
           maxTotalStems: MAX_TOTAL_STEMS,
           maxQuantityPerOption: MAX_QUANTITY_PER_OPTION,
+          sizeOptions: catalog.size_options,
         },
         earliestDate,
         earliestDateFormatted,

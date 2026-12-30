@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const DEFAULT_CATALOG_PATH = path.join(__dirname, '..', 'data', 'catalog.json');
 const MAX_PRICE = 100_000_000;
+const DEFAULT_MAX_STEMS = 100;
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -60,6 +61,32 @@ function validateCatalog(raw) {
     throw new Error('Invalid catalog: lead_time_days must be an integer from 0 to 3650.');
   }
 
+  // size_options is optional for backward compatibility; defaults to a single
+  // medium size matching the old MAX_TOTAL_STEMS cap.
+  let sizeOptions = [];
+  if (raw.size_options !== undefined && raw.size_options !== null) {
+    if (!Array.isArray(raw.size_options) || raw.size_options.length === 0 || raw.size_options.length > 10) {
+      throw new Error('Invalid catalog: size_options must be a non-empty array of up to 10 sizes.');
+    }
+    const sizeIds = new Set();
+    sizeOptions = raw.size_options.map((size) => {
+      if (!isPlainObject(size) || !isValidId(size.id)) {
+        throw new Error('Invalid catalog: each size needs a simple alphanumeric id.');
+      }
+      if (sizeIds.has(size.id)) {
+        throw new Error(`Invalid catalog: duplicate size id "${size.id}".`);
+      }
+      sizeIds.add(size.id);
+      const name = cleanText(size.name, 80);
+      if (!name || !Number.isInteger(size.max_stems) || size.max_stems < 1 || size.max_stems > 200) {
+        throw new Error(`Invalid catalog: size "${size.id}" has an invalid name or max_stems (whole number 1+ required).`);
+      }
+      return { id: size.id, name, max_stems: size.max_stems };
+    });
+  } else {
+    sizeOptions = [{ id: 'medium', name: 'Medium', max_stems: DEFAULT_MAX_STEMS }];
+  }
+
   if (!Array.isArray(raw.flowers) || raw.flowers.length === 0 || raw.flowers.length > 100) {
     throw new Error('Invalid catalog: flowers must be a non-empty array of up to 100 flowers.');
   }
@@ -79,11 +106,20 @@ function validateCatalog(raw) {
       throw new Error(`Invalid catalog: flower "${flower.id}" has an invalid name or unit_price (whole number 0+ required).`);
     }
 
+    let modelType = null;
+    if (flower.model_type !== undefined && flower.model_type !== null) {
+      modelType = cleanText(flower.model_type, 40);
+      if (!modelType) {
+        throw new Error(`Invalid catalog: flower "${flower.id}" has an invalid model_type.`);
+      }
+    }
+
     return {
       id: flower.id,
       name,
       unit_price: flower.unit_price,
       colors: validateColorList(flower.colors, `colors for "${flower.id}"`),
+      model_type: modelType,
     };
   });
 
@@ -153,7 +189,7 @@ function validateCatalog(raw) {
     });
   }
 
-  return { currency, lead_time_days: raw.lead_time_days, flowers, wrapping, ribbons, ready_made: readyMade };
+  return { currency, lead_time_days: raw.lead_time_days, size_options: sizeOptions, flowers, wrapping, ribbons, ready_made: readyMade };
 }
 
 /** Read fresh from disk so price edits apply without restarting the server. */

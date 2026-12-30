@@ -5,6 +5,16 @@ const { ValidationError } = require('./errors');
 const MIN_TOTAL_STEMS = 1;
 const MAX_QUANTITY_PER_OPTION = 30;
 const MAX_TOTAL_STEMS = 100;
+const DEFAULT_SIZE_ID = 'medium';
+
+/** Look up a size option by id, defaulting to medium when missing or invalid. */
+function resolveSize(sizeId, catalog) {
+  if (!sizeId || typeof sizeId !== 'string') {
+    return catalog.size_options.find((s) => s.id === DEFAULT_SIZE_ID) || catalog.size_options[0];
+  }
+  const size = catalog.size_options.find((s) => s.id === sizeId);
+  return size || catalog.size_options.find((s) => s.id === DEFAULT_SIZE_ID) || catalog.size_options[0];
+}
 
 /**
  * Compute a quote strictly from server-side catalog prices.
@@ -17,6 +27,9 @@ function quoteDesign(design, catalog) {
   if (!design || typeof design !== 'object' || Array.isArray(design)) {
     throw new ValidationError({ design: 'Bouquet design is missing or invalid.' });
   }
+
+  const size = resolveSize(design.size, catalog);
+  const maxStems = size.max_stems;
 
   const flowersById = new Map(catalog.flowers.map((flower) => [flower.id, flower]));
   const ribbonsById = new Map(catalog.ribbons.map((ribbon) => [ribbon.id, ribbon]));
@@ -81,6 +94,9 @@ function quoteDesign(design, catalog) {
     }
   }
 
+  if (!fieldErrors.design && totalStems > maxStems) {
+    fieldErrors.design = `A ${size.name} bouquet can contain at most ${maxStems} stems (you selected ${totalStems}).`;
+  }
   if (!fieldErrors.design && totalStems > MAX_TOTAL_STEMS) {
     fieldErrors.design = `A bouquet can contain at most ${MAX_TOTAL_STEMS} stems (you selected ${totalStems}).`;
   }
@@ -99,6 +115,9 @@ function quoteDesign(design, catalog) {
 
   return {
     items: normalizedItems,
+    size: size.id,
+    sizeName: size.name,
+    sizeMaxStems: size.max_stems,
     wrappingColor,
     wrappingCost,
     ribbonId: ribbon.id,

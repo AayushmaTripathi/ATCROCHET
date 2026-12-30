@@ -281,6 +281,7 @@ test('GET /customize serves the preview script and container while order API sta
   // Reopen links and order validation are unchanged by the preview.
   const catalog = loadCatalog(catalogPath);
   const design = {
+    size: 'medium',
     items: [
       { flowerId: 'rose', color: 'pink', quantity: 2 },
       { flowerId: 'tulip', color: 'yellow', quantity: 1 },

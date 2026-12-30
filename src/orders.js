@@ -6,6 +6,7 @@ const {
   MIN_TOTAL_STEMS,
   MAX_QUANTITY_PER_OPTION,
   MAX_TOTAL_STEMS,
+  DEFAULT_SIZE_ID,
   quoteDesign,
 } = require('./pricing');
 
@@ -202,6 +203,7 @@ function validateOrderPayload(body, { catalog, now = new Date(), timeZone = SHOP
 /** Only non-private bouquet choices go into a shareable reopen URL. */
 function buildDesignPayload(quote) {
   return {
+    size: quote.size,
     items: quote.items.map((item) => ({
       flowerId: item.flowerId,
       color: item.color,
@@ -253,6 +255,8 @@ function parseDesignFromSearch(searchParams, catalog) {
 
   let hadInvalidInput = false;
   const flowersById = new Map(catalog.flowers.map((flower) => [flower.id, flower]));
+  const sizeById = new Map(catalog.size_options.map((s) => [s.id, s]));
+  const defaultSize = catalog.size_options.find((s) => s.id === DEFAULT_SIZE_ID) || catalog.size_options[0];
   const seen = new Set();
   const items = [];
   let totalStems = 0;
@@ -303,6 +307,13 @@ function parseDesignFromSearch(searchParams, catalog) {
     }
   }
 
+  const sizeId = typeof parsed.size === 'string' && sizeById.has(parsed.size)
+    ? parsed.size
+    : defaultSize.id;
+  if (parsed.size !== undefined && sizeId !== parsed.size) {
+    hadInvalidInput = true;
+  }
+
   const wrappingColor = typeof parsed.wrappingColor === 'string'
     && catalog.wrapping.colors.includes(parsed.wrappingColor)
     ? parsed.wrappingColor
@@ -320,7 +331,7 @@ function parseDesignFromSearch(searchParams, catalog) {
   }
 
   return {
-    design: { items, wrappingColor, ribbonId },
+    design: { size: sizeId, items, wrappingColor, ribbonId },
     hadInvalidInput,
   };
 }
