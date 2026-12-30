@@ -138,15 +138,15 @@
 
     // One shared geometry per shape, reused by every stem/flower.
     const geometries = {
-      stem: new THREE.CylinderGeometry(0.028, 0.038, 1, 7),
-      rose: new THREE.SphereGeometry(0.22, 14, 10),
-      roseCore: new THREE.SphereGeometry(0.12, 10, 8),
-      tulip: new THREE.ConeGeometry(0.19, 0.42, 8),
-      generic: new THREE.DodecahedronGeometry(0.2, 0),
-      outline: new THREE.SphereGeometry(0.245, 10, 8),
-      wrap: new THREE.ConeGeometry(1.28, 2.5, 18, 1, true),
-      bowLoop: new THREE.TorusGeometry(0.26, 0.07, 8, 18),
-      bowKnot: new THREE.SphereGeometry(0.12, 10, 8),
+      stem: new THREE.CylinderGeometry(0.028, 0.036, 1, 8),
+      petal: new THREE.SphereGeometry(1, 8, 6),
+      leaf: new THREE.SphereGeometry(1, 6, 4),
+      roseCore: new THREE.SphereGeometry(0.1, 12, 10),
+      tulipCup: new THREE.ConeGeometry(0.24, 0.55, 8, 1, true),
+      wrap: new THREE.ConeGeometry(1.5, 2.7, 24, 1, true),
+      bowLoop: new THREE.TorusGeometry(0.32, 0.085, 12, 24),
+      bowKnot: new THREE.SphereGeometry(0.15, 14, 12),
+      bowTail: new THREE.CylinderGeometry(0.07, 0.045, 0.75, 6),
       sparkle: new THREE.OctahedronGeometry(0.055, 0),
     };
 
@@ -164,6 +164,29 @@
       materialCache.set(key, material);
       materials.push(material);
       return material;
+    }
+
+    // Add a mesh to the bouquet group with position, rotation, and scale.
+    function addMesh(geometry, material, position, rotation, scale) {
+      const mesh = new THREE.Mesh(geometry, material);
+      if (position) mesh.position.copy(position);
+      if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
+      if (scale) mesh.scale.set(scale.x, scale.y, scale.z);
+      bouquet.add(mesh);
+      return mesh;
+    }
+
+    // Add a petal-shaped bloom piece around a head position.
+    function addPetal(material, head, angle, lift, reach, tilt, scaleZ) {
+      const mesh = new THREE.Mesh(geometries.petal, material);
+      mesh.position.copy(head);
+      mesh.position.x += Math.cos(angle) * reach;
+      mesh.position.y += lift;
+      mesh.position.z += Math.sin(angle) * reach * 0.65;
+      mesh.rotation.set(tilt, angle, 0);
+      mesh.scale.set(0.5, 0.9, scaleZ || 0.3);
+      bouquet.add(mesh);
+      return mesh;
     }
 
     // Group rotates as one bouquet when dragged.
@@ -194,44 +217,75 @@
       stemMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
       bouquet.add(stemMesh);
 
+      // Occasional leaf along the stem for greenery.
+      if (i % 4 === 0) {
+        const leafMat = getMaterial(OLIVE, { roughness: 0.9 });
+        const along = bindPoint.clone().addScaledVector(direction, 0.55 + Math.random() * 0.25);
+        addMesh(
+          geometries.leaf,
+          leafMat,
+          along,
+          new THREE.Euler(0.5, angleRad, 0.3),
+          new THREE.Vector3(0.35, 1.1, 0.2),
+        );
+      }
+
       // A soft brown outline backing + the pastel flower head.
       const flowerColor = swatchColor(stem.color);
-      const backing = new THREE.Mesh(geometries.outline, getMaterial(BROWN, { roughness: 0.95 }));
+      const backing = new THREE.Mesh(geometries.rose, getMaterial(BROWN, { roughness: 0.95 }));
       backing.position.copy(head);
       backing.position.z -= 0.03;
+      backing.scale.set(1.1, 1.1, 1.1);
       bouquet.add(backing);
 
       if (stem.flowerId === 'rose') {
-        const bloom = new THREE.Mesh(geometries.rose, getMaterial(flowerColor));
-        bloom.position.copy(head);
-        bouquet.add(bloom);
+        // Rose: layered spiral of petals around a cream core.
+        const petalCount = 12;
+        for (let p = 0; p < petalCount; p += 1) {
+          const pa = (p / petalCount) * Math.PI * 2;
+          const layer = Math.floor(p / 6);
+          const lift = 0.05 + layer * 0.07;
+          const reach = 0.13 + layer * 0.06;
+          const tilt = 0.45 + layer * 0.25;
+          addPetal(getMaterial(flowerColor, { roughness: 0.85 }), head, pa, lift, reach, tilt, 0.32);
+        }
         const core = new THREE.Mesh(geometries.roseCore, getMaterial(CREAM));
         core.position.copy(head);
-        core.position.z += 0.16;
+        core.position.z += 0.12;
         bouquet.add(core);
       } else if (stem.flowerId === 'tulip') {
-        const cup = new THREE.Mesh(geometries.tulip, getMaterial(flowerColor));
+        // Tulip: cup cone pointing up with petals around the rim.
+        const cup = new THREE.Mesh(geometries.tulipCup, getMaterial(flowerColor));
         cup.position.copy(head);
+        cup.position.y += 0.18;
         cup.rotation.z = Math.PI;
         bouquet.add(cup);
+        const rimCount = 6;
+        for (let p = 0; p < rimCount; p += 1) {
+          const pa = (p / rimCount) * Math.PI * 2;
+          addPetal(getMaterial(flowerColor, { roughness: 0.85 }), head, pa, 0.42, 0.16, 0.9, 0.3);
+        }
       } else {
-        const bloom = new THREE.Mesh(geometries.generic, getMaterial(flowerColor));
-        bloom.position.copy(head);
-        bouquet.add(bloom);
+        // Generic: simple multi-petal bloom.
+        const petalCount = 8;
+        for (let p = 0; p < petalCount; p += 1) {
+          const pa = (p / petalCount) * Math.PI * 2;
+          addPetal(getMaterial(flowerColor, { roughness: 0.85 }), head, pa, 0.05, 0.15, 0.6, 0.3);
+        }
       }
     });
 
-    // Wrapping cone around the lower stems.
+    // Wrapping cone around the lower stems (tapered kraft/white paper look).
     const wrapColor = swatchColor(safeDesign.wrappingColor);
     const wrapMesh = new THREE.Mesh(
       geometries.wrap,
-      getMaterial(wrapColor, { side: THREE.DoubleSide, roughness: 0.9 }),
+      getMaterial(wrapColor, { side: THREE.DoubleSide, roughness: 0.92 }),
     );
-    wrapMesh.position.set(0, -0.25, 0);
+    wrapMesh.position.set(0, -0.22, 0);
     wrapMesh.rotation.z = Math.PI;
     bouquet.add(wrapMesh);
 
-    // Ribbon bow at the neck of the wrapping.
+    // Ribbon bow at the neck of the wrapping, with two loops, a knot, and tails.
     const ribbonId = typeof safeDesign.ribbonId === 'string' ? safeDesign.ribbonId : '';
     const ribbonKey = Object.prototype.hasOwnProperty.call(RIBBON_SWATCHES, ribbonId)
       ? ribbonId
@@ -240,16 +294,26 @@
     const ribbonMaterial = getMaterial(ribbonColor);
 
     const leftLoop = new THREE.Mesh(geometries.bowLoop, ribbonMaterial);
-    leftLoop.position.set(-0.28, -0.95, 0.85);
-    leftLoop.rotation.set(0.25, 0.3, 0.4);
+    leftLoop.position.set(-0.32, -0.92, 0.95);
+    leftLoop.rotation.set(0.3, 0.4, 0.5);
     bouquet.add(leftLoop);
     const rightLoop = new THREE.Mesh(geometries.bowLoop, ribbonMaterial);
-    rightLoop.position.set(0.28, -0.95, 0.85);
-    rightLoop.rotation.set(0.25, -0.3, -0.4);
+    rightLoop.position.set(0.32, -0.92, 0.95);
+    rightLoop.rotation.set(0.3, -0.4, -0.5);
     bouquet.add(rightLoop);
     const knot = new THREE.Mesh(geometries.bowKnot, ribbonMaterial);
-    knot.position.set(0, -0.95, 0.92);
+    knot.position.set(0, -0.92, 1.02);
     bouquet.add(knot);
+
+    // Two ribbon tails hanging below the knot.
+    const leftTail = new THREE.Mesh(geometries.bowTail, ribbonMaterial);
+    leftTail.position.set(-0.14, -1.3, 0.95);
+    leftTail.rotation.set(0.2, 0, 0.1);
+    bouquet.add(leftTail);
+    const rightTail = new THREE.Mesh(geometries.bowTail, ribbonMaterial);
+    rightTail.position.set(0.14, -1.3, 0.95);
+    rightTail.rotation.set(0.2, 0, -0.1);
+    bouquet.add(rightTail);
 
     // Tiny decorative sparkles (static, non-flashing).
     const sparkleMaterial = getMaterial(PINK);
